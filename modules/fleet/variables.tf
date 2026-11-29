@@ -265,7 +265,7 @@ variable "tags" {
 variable "runtime_image" {
   description = "RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.0@sha256:05c8c932f60ea9db2f52c1e6e7368d6334e46a01ae71aa0c3ce300506e490627"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1-rc.1@sha256:9348bf2519b83193d2b3431477fa3d91be49a392a58a4d1792cadfc706345ac7"
   nullable    = false
 }
 
@@ -367,7 +367,7 @@ variable "bootstrap_tag" {
 variable "app_tag" {
   description = "Application/agent tag published into the cache bucket and passed to runners. Passing null falls back to the default, which release publication pins to the released version."
   type        = string
-  default     = "v3.7.0"
+  default     = "v3.7.1-rc.1"
   nullable    = false
 }
 
