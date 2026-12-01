@@ -131,6 +131,7 @@ module "runtime" {
 
   region     = var.region
   account_id = var.account_id
+  partition  = local.partition
   stack_name = var.stack_name
 
   cluster_name                    = local.runtime_cluster_name
