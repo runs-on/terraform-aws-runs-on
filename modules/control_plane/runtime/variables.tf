@@ -8,6 +8,14 @@ variable "account_id" {
   type        = string
 }
 
+# Passed in rather than read with a data source: callers set depends_on on this
+# module, which defers its data sources to apply whenever a dependency has
+# pending changes, and every partition-derived ARN would then be unknown at plan.
+variable "partition" {
+  description = "AWS partition"
+  type        = string
+}
+
 variable "stack_name" {
   description = "Stack name"
   type        = string
