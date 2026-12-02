@@ -11,6 +11,8 @@ resource "random_id" "ephemeral_registry" {
 resource "aws_ecr_repository" "ephemeral" {
   count = var.enable_ecr ? 1 : 0
 
+  region = var.region
+
   name                 = local.ecr_repository_name_generated
   image_tag_mutability = "MUTABLE"
   force_delete         = true
@@ -56,6 +58,8 @@ locals {
 
 resource "aws_ecr_lifecycle_policy" "ephemeral" {
   count = var.enable_ecr ? 1 : 0
+
+  region = var.region
 
   repository = local.ecr_repository_name
 

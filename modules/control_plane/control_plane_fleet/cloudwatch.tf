@@ -1,5 +1,6 @@
 # Log query values are generated from scripts/cloudwatch-queries.toml.
 resource "aws_cloudwatch_dashboard" "fleet" {
+  region         = var.region
   dashboard_name = "${var.stack_name}-Fleet-Dashboard"
 
   dashboard_body = jsonencode({

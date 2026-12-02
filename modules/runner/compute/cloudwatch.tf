@@ -2,6 +2,7 @@
 # CloudWatch resources for EC2 instances
 
 resource "aws_cloudwatch_log_group" "ec2_instances" {
+  region            = var.region
   name              = local.log_group_name
   retention_in_days = var.log_retention_days
 
