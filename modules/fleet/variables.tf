@@ -522,3 +522,14 @@ variable "enable_stickydisk_isolation" {
   type        = bool
   default     = true
 }
+
+variable "region" {
+  description = "AWS region where resources are deployed. Defaults to the provider's region; set it to deploy stacks to several regions from one provider."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.region == null ? true : can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]+$", var.region))
+    error_message = "region must be null or an AWS region name such as eu-west-2."
+  }
+}

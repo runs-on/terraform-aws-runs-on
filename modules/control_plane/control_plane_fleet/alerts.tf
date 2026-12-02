@@ -1,6 +1,8 @@
 module "alerts" {
   source = "../alerts"
 
+  region = var.region
+
   stack_name              = var.stack_name
   account_id              = var.account_id
   email                   = var.alerts.email

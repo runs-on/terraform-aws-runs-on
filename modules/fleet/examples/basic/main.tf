@@ -16,6 +16,8 @@ provider "aws" {
 module "runs_on_fleet" {
   source = "../.."
 
+  region = var.aws_region
+
   stack_name                        = var.stack_name
   github_app_id                     = var.github_app_id
   github_app_private_key            = var.github_app_private_key

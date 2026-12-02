@@ -46,6 +46,7 @@ locals {
 
 # Linux Default (Public) Launch Template
 resource "aws_launch_template" "linux_default" {
+  region        = var.region
   name          = "${var.stack_name}-linux-default"
   instance_type = "t3.medium" # Placeholder, will be overridden at launch
 
@@ -95,6 +96,7 @@ resource "aws_launch_template" "linux_default" {
 }
 
 resource "aws_launch_template" "linux_default_nested" {
+  region        = var.region
   name          = "${var.stack_name}-linux-default-nested"
   instance_type = local.nested_launch_template_instance_type
 
@@ -149,6 +151,7 @@ resource "aws_launch_template" "linux_default_nested" {
 
 # Windows Default (Public) Launch Template
 resource "aws_launch_template" "windows_default" {
+  region        = var.region
   name          = "${var.stack_name}-windows-default"
   instance_type = "t3.large" # Placeholder
 
@@ -198,6 +201,7 @@ resource "aws_launch_template" "windows_default" {
 }
 
 resource "aws_launch_template" "windows_default_nested" {
+  region        = var.region
   name          = "${var.stack_name}-windows-default-nested"
   instance_type = local.nested_launch_template_instance_type
 
@@ -252,6 +256,7 @@ resource "aws_launch_template" "windows_default_nested" {
 
 # Linux Private Launch Template
 resource "aws_launch_template" "linux_private" {
+  region        = var.region
   name          = "${var.stack_name}-linux-private"
   instance_type = "t3.medium"
 
@@ -301,6 +306,7 @@ resource "aws_launch_template" "linux_private" {
 }
 
 resource "aws_launch_template" "linux_private_nested" {
+  region        = var.region
   name          = "${var.stack_name}-linux-private-nested"
   instance_type = local.nested_launch_template_instance_type
 
@@ -355,6 +361,7 @@ resource "aws_launch_template" "linux_private_nested" {
 
 # Windows Private Launch Template
 resource "aws_launch_template" "windows_private" {
+  region        = var.region
   name          = "${var.stack_name}-windows-private"
   instance_type = "t3.large"
 
@@ -404,6 +411,7 @@ resource "aws_launch_template" "windows_private" {
 }
 
 resource "aws_launch_template" "windows_private_nested" {
+  region        = var.region
   name          = "${var.stack_name}-windows-private-nested"
   instance_type = local.nested_launch_template_instance_type
 

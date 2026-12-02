@@ -224,12 +224,14 @@ check "app_size_is_valid" {
 }
 
 resource "aws_secretsmanager_secret" "config" {
+  region                  = var.region
   name                    = local.config_secret_name
   recovery_window_in_days = 0
   tags                    = var.tags
 }
 
 resource "aws_ssm_parameter" "license_status" {
+  region    = var.region
   name      = local.license_status_parameter_name
   type      = "String"
   value     = local.license_status_initial_value
@@ -243,6 +245,7 @@ resource "aws_ssm_parameter" "license_status" {
 }
 
 resource "aws_dynamodb_table" "claims" {
+  region       = var.region
   name         = "${var.stack_name}-fleet-claims"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "pk"

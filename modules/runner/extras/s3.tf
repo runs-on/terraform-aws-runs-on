@@ -1,6 +1,7 @@
 # S3 bucket resources for RunsOn cache storage
 
 resource "aws_s3_bucket" "cache" {
+  region           = var.region
   bucket           = var.cache_bucket_namespace == "account-regional" ? local.account_regional_cache_bucket_name : null
   bucket_namespace = var.cache_bucket_namespace
   bucket_prefix    = var.cache_bucket_namespace == "global" ? "${var.stack_name}-cache-" : null
@@ -24,6 +25,7 @@ resource "aws_s3_bucket" "cache" {
 }
 
 resource "aws_s3_bucket_versioning" "cache" {
+  region = var.region
   bucket = aws_s3_bucket.cache.id
 
   versioning_configuration {
@@ -32,6 +34,7 @@ resource "aws_s3_bucket_versioning" "cache" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "cache" {
+  region = var.region
   bucket = aws_s3_bucket.cache.id
 
   rule {
@@ -43,6 +46,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "cache" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "cache" {
+  region = var.region
   bucket = aws_s3_bucket.cache.id
 
   rule {
@@ -142,6 +146,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "cache" {
 }
 
 resource "aws_s3_bucket_public_access_block" "cache" {
+  region = var.region
   bucket = aws_s3_bucket.cache.id
 
   block_public_acls       = true
@@ -151,6 +156,7 @@ resource "aws_s3_bucket_public_access_block" "cache" {
 }
 
 resource "aws_s3_bucket_policy" "cache" {
+  region = var.region
   bucket = aws_s3_bucket.cache.id
 
   policy = jsonencode({

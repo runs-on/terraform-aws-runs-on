@@ -19,5 +19,6 @@ locals {
 data "aws_partition" "current" {}
 
 data "aws_service_principal" "ec2" {
+  region       = var.region
   service_name = "ec2"
 }
