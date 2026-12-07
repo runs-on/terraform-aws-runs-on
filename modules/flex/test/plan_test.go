@@ -602,6 +602,19 @@ func TestPlanFleetRunsOneControllerDuringDeployments(t *testing.T) {
 	t.Fatal("Fleet control plane has no runtime module")
 }
 
+// flexd consumes the webhook and events queues: a deployment keeps the old
+// task until its replacement is healthy.
+func TestPlanFlexdDeploymentKeepsTheOldTaskUntilTheNewOneIsHealthy(t *testing.T) {
+	t.Parallel()
+
+	plan := loadPlan(t, nil)
+	service := plan.ResourceChangesMap["module.control_plane.module.runtime.aws_ecs_service.this"]
+	require.NotNil(t, service)
+	after, ok := service.Change.After.(map[string]any)
+	require.True(t, ok)
+	assert.EqualValues(t, 100, after["deployment_minimum_healthy_percent"])
+}
+
 func TestPlanOtelHeadersGrantExecutionRoleSSMAccess(t *testing.T) {
 	t.Parallel()
 

@@ -10,7 +10,7 @@ terraform {
 }
 
 locals {
-  partition              = data.aws_partition.current.partition
+  partition              = var.partition
   has_ebs_encryption_key = trimspace(var.ebs_encryption_key_id) != ""
   ebs_encryption_policy_statements = concat(
     local.has_ebs_encryption_key ? [
@@ -321,8 +321,6 @@ data "aws_kms_key" "ebs_encryption" {
 
   key_id = trimspace(var.ebs_encryption_key_id)
 }
-
-data "aws_partition" "current" {}
 
 resource "aws_cloudwatch_log_group" "this" {
   name              = var.log_group_name

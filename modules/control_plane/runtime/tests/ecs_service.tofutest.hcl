@@ -1,11 +1,4 @@
 mock_provider "aws" {
-  mock_data "aws_partition" {
-    defaults = {
-      dns_suffix = "amazonaws.com"
-      partition  = "aws"
-    }
-  }
-
   mock_data "aws_kms_key" {
     defaults = {
       arn = "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012"
@@ -22,6 +15,7 @@ mock_provider "aws" {
 variables {
   region                   = "us-east-1"
   account_id               = "123456789012"
+  partition                = "aws"
   stack_name               = "test-stack"
   cluster_name             = "test-stack-runtime"
   service_name             = "runs-on"
