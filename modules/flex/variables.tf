@@ -155,7 +155,7 @@ variable "ssh_cidr_range" {
 ###########################
 
 variable "cache_expiration_days" {
-  description = "Number of days to retain cache artifacts in S3 before expiration"
+  description = "Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr), before expiration"
   type        = number
   default     = 10
 
@@ -247,14 +247,14 @@ variable "messaging_kms_key_arn" {
 variable "app_image" {
   description = "Container image for the RunsOn worker service. Published module releases inject a pinned public default during mirror publication."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.0@sha256:05c8c932f60ea9db2f52c1e6e7368d6334e46a01ae71aa0c3ce300506e490627"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1-rc.3@sha256:5ea59f216c4762902acd1c6ff2310fa3c4d474e34670f733949aaeafc1b97c7b"
   nullable    = false
 }
 
 variable "app_tag" {
   description = "Application version tag for RunsOn service. Published module releases inject the released default during mirror publication."
   type        = string
-  default     = "v3.7.0"
+  default     = "v3.7.1-rc.3"
   nullable    = false
 }
 
@@ -424,7 +424,7 @@ variable "enable_cost_reports" {
 }
 
 variable "spot_circuit_breaker" {
-  description = "Spot instance circuit breaker, counted per instance family (e.g., '2/15/30' = 2 interruptions of one family in 15min stop spot launches of that family for 30min; jobs whose families are all paused launch on-demand). 'false' disables it"
+  description = "Spot instance circuit breaker, counted per instance family (e.g., '2/15/30' = 2 interruptions of one family in 15min stop spot launches of that family for 30min; jobs whose families are all paused launch on-demand, unless their runner is spot=only). 'false' disables it"
   type        = string
   default     = "2/15/30"
 }

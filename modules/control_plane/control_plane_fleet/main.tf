@@ -37,8 +37,8 @@ locals {
       memory = 1024
     }
     xhigh = {
-      cpu    = 512
-      memory = 1024
+      cpu    = 1024
+      memory = 2048
     }
   }
   runtime_size_config       = local.app_size_presets[local.runtime.size]
@@ -314,6 +314,7 @@ module "runtime" {
 
   region     = var.region
   account_id = var.account_id
+  partition  = local.partition
   stack_name = var.stack_name
 
   cluster_name                    = var.stack_name

@@ -131,6 +131,7 @@ module "runtime" {
 
   region     = var.region
   account_id = var.account_id
+  partition  = local.partition
   stack_name = var.stack_name
 
   cluster_name                    = local.runtime_cluster_name
@@ -202,6 +203,13 @@ module "runtime" {
       }
     },
   ]
+
+  # flexd is a single task that consumes the webhook and events queues. With
+  # the runtime default of 0, ECS stops the old task before the new one is
+  # healthy, and queues back up for the minute or so each deploy takes. Keep the
+  # old task until its replacement is healthy; deployment_maximum_percent = 200
+  # already allows both to run during the rollover.
+  deployment_minimum_healthy_percent = 100
 
   depends_on = [
     aws_lambda_invocation.stack_config_materializer,
