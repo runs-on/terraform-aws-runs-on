@@ -9,6 +9,8 @@ let s3;
 let GetObjectCommand;
 let cachedJwks;
 let cachedJwksExpiresAt = 0;
+let cachedBrokerConfig;
+let cachedBrokerConfigExpiresAt = 0;
 
 const enterpriseURL = normalizeOptionalURL(process.env.GITHUB_ENTERPRISE_URL || '');
 const configuredIssuer = String(process.env.GITHUB_TOKEN_ISSUER || '').trim();
@@ -50,9 +52,26 @@ const jwksObjectKey = 'agents/github-jwks.json';
 const ghesHost = ghesHostForEnterpriseURL(enterpriseURL);
 const cacheBindingPrefix = 'runners/cache-bindings/';
 const jwksCacheTTLMS = 2 * 60 * 1000;
+const brokerConfigObjectKey = 'agents/broker-config.json';
+const brokerConfigCacheTTLMS = 5 * 60 * 1000;
 const runnerRoleArn = process.env.RUNNER_ROLE_ARN;
 const expectedAWSPartition = partitionFromArn(runnerRoleArn);
 const expectedAccountID = accountIDFromArn(runnerRoleArn);
+// RunsOn v4 hosts (docs/v4/BYOC.md): a guest of an enrolled host has no
+// instance role. Its sandboxd holds a session of this role, named after the
+// guest (host-<host id>.<hex>), and redeems runtime tokens as an instance's
+// does. Empty on stacks without hosts: such callers are then refused.
+const guestRoleArn = String(process.env.GUEST_ROLE_ARN || '').trim();
+// RunsOn v4: the roles its controller makes for runners with policies of
+// their own (runners.<name>.policies) are named <stack>.<region>.ci.<runner>
+// on EC2 and <stack>.<region>.cihg.<runner> on enrolled hosts (trusted by the
+// controller only). A stack name and a region hold no dot, so no other
+// stack's role starts so, nor the stack's in another region. Their sessions
+// get brokered sessions of the runner role too.
+const runnerRoleNamePrefix = String(process.env.RUNNER_ROLE_NAME_PREFIX || '').trim();
+const guestRoleNamePrefix = runnerRoleNamePrefix.endsWith('.ci.')
+  ? `${runnerRoleNamePrefix.slice(0, -3)}cihg.`
+  : '';
 const expectedAWSRegion = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || '';
 const sessionDurationSeconds = Number(process.env.SESSION_DURATION_SECONDS || '3600');
 const brokeredTagKey = 'runs-on-cache-brokered';
@@ -87,6 +106,7 @@ async function handler(event) {
     return { binding_pending: true };
   }
   const { ownerID, repoID } = ids;
+  await validateAllowedOwner(ownerID);
   const repository = repositoryPath(ownerID, repoID);
 
   if (input.mode === 'git') {
@@ -216,6 +236,8 @@ function setS3ClientForTesting(client, commandCtor) {
   GetObjectCommand = commandCtor;
   cachedJwks = undefined;
   cachedJwksExpiresAt = 0;
+  cachedBrokerConfig = undefined;
+  cachedBrokerConfigExpiresAt = 0;
 }
 
 function normalizeEvent(event) {
@@ -276,6 +298,9 @@ async function validateRuntimeToken(token) {
   if (!jwk) {
     throw new Error('runtime token signing key is not trusted');
   }
+  if (jwk.kty !== 'RSA') {
+    throw new Error('runtime token signing key type is not supported');
+  }
   const verifier = crypto.createVerify('RSA-SHA256');
   verifier.update(`${parts[0]}.${parts[1]}`);
   verifier.end();
@@ -322,6 +347,61 @@ async function loadJwksFromS3() {
     throw new Error('JWKS cache object contains no keys');
   }
   return { keys: payload.keys };
+}
+
+async function loadBrokerConfig() {
+  const now = Date.now();
+  if (cachedBrokerConfig !== undefined && cachedBrokerConfigExpiresAt > now) {
+    return cachedBrokerConfig;
+  }
+  let output;
+  try {
+    output = await getS3Client().send(new GetObjectCommand({
+      Bucket: bucketName,
+      Key: brokerConfigObjectKey,
+    }));
+  } catch (err) {
+    const code = err && (err.name || err.Code);
+    const status = err && err.$metadata && err.$metadata.httpStatusCode;
+    if (code === 'NoSuchKey' || code === 'NotFound' || code === 'AccessDenied' || status === 404 || status === 403) {
+      cachedBrokerConfig = null;
+      cachedBrokerConfigExpiresAt = now + brokerConfigCacheTTLMS;
+      return null;
+    }
+    throw new Error(`broker config object s3://${bucketName}/${brokerConfigObjectKey} could not be read: ${err.message}`);
+  }
+  const payload = JSON.parse(await bodyToString(output.Body));
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('broker config object must be a JSON object');
+  }
+  let allowedOwnerIDs = null;
+  if (payload.allowed_owner_ids !== undefined && payload.allowed_owner_ids !== null) {
+    if (!Array.isArray(payload.allowed_owner_ids)) {
+      throw new Error('broker config allowed_owner_ids must be an array');
+    }
+    if (payload.allowed_owner_ids.length > 0) {
+      allowedOwnerIDs = new Set(payload.allowed_owner_ids.map((id) => requiredNumericClaim(id, 'allowed_owner_ids')));
+    }
+  }
+  cachedBrokerConfig = { allowedOwnerIDs };
+  cachedBrokerConfigExpiresAt = now + brokerConfigCacheTTLMS;
+  return cachedBrokerConfig;
+}
+
+async function validateAllowedOwner(ownerID) {
+  // GHES runtime tokens carry no repository_owner_id claim (ownerID is 0,
+  // unassertedOwnerID), so a broker-config.json allowlist must never reject
+  // GHES jobs. GHE.com tokens also omit repository_owner_id.
+  if (ghesHost !== '' || (enterpriseURL !== '' && ownerID === unassertedOwnerID)) {
+    return;
+  }
+  const config = await loadBrokerConfig();
+  if (!config || !config.allowedOwnerIDs || config.allowedOwnerIDs.size === 0) {
+    return;
+  }
+  if (!config.allowedOwnerIDs.has(ownerID)) {
+    throw new Error('runtime token repository_owner_id is not allowed');
+  }
 }
 
 async function bodyToString(body) {
@@ -437,17 +517,43 @@ function validateCallerArn(arn, instanceID) {
   if (!arn.startsWith(expectedPrefix) || !arn.endsWith(`/${instanceID}`)) {
     throw new Error('caller identity is not an assumed runner role session');
   }
+  const callerRole = arn.slice(expectedPrefix.length, arn.length - instanceID.length - 1);
+  if (isGuestID(instanceID)) {
+    // A guest's session is of the guest role (or a BYOC runner's own cihg role,
+    // trusted only by the controller), and of no other: an instance role
+    // session cannot name itself, but any other role's might be named like a
+    // guest.
+    const guestRoleName = roleNameFromArn(guestRoleArn);
+    const ownGuestRole = guestRoleNamePrefix !== '' && callerRole.length > guestRoleNamePrefix.length && callerRole.startsWith(guestRoleNamePrefix);
+    if (guestRoleName === '' || (callerRole !== guestRoleName && !ownGuestRole)) {
+      throw new Error('caller identity role does not match guest role');
+    }
+    return;
+  }
   const roleName = roleNameFromArn(runnerRoleArn);
-  if (roleName !== '' && !arn.startsWith(`${expectedPrefix}${roleName}/`)) {
+  const ownRole = runnerRoleNamePrefix !== '' && callerRole.length > runnerRoleNamePrefix.length && callerRole.startsWith(runnerRoleNamePrefix);
+  if (roleName !== '' && callerRole !== roleName && !ownRole) {
     throw new Error('caller identity role does not match runner role');
   }
 }
 
+const instanceIDPattern = /^i-[A-Fa-f0-9]{8,32}$/;
+// hosts.GuestID: the host's id (16 hex), then the guest's own.
+const guestIDPattern = /^host-[a-f0-9]{16}\.[a-f0-9]{16}$/;
+
+function isGuestID(id) {
+  return guestIDPattern.test(id);
+}
+
 function instanceIDFromCallerUserID(userID) {
-  if (typeof userID !== 'string' || !/^[A-Za-z0-9+=,.@_-]+:i-[A-Fa-f0-9]{8,32}$/.test(userID)) {
+  if (typeof userID !== 'string' || !/^[A-Za-z0-9+=,.@_-]+:[A-Za-z0-9.-]+$/.test(userID)) {
     throw new Error('caller identity user id is invalid');
   }
-  return normalizeRoleSessionName(userID.slice(userID.lastIndexOf(':') + 1));
+  const id = userID.slice(userID.lastIndexOf(':') + 1);
+  if (!instanceIDPattern.test(id) && !(guestRoleArn !== '' && isGuestID(id))) {
+    throw new Error('caller identity user id is invalid');
+  }
+  return normalizeRoleSessionName(id);
 }
 
 // unassertedOwnerID is the owner segment for tokens without a
@@ -516,14 +622,8 @@ function requiredNumericClaim(raw, name) {
   if (claimMissing(raw)) {
     throw new Error(`runtime token has no ${name} claim`);
   }
-  // Only plain decimal IDs: Number() alone would also take '0x3e9', '1e3',
-  // ' 12 ' or true.
-  const text = typeof raw === 'number' ? String(raw) : raw;
-  if (typeof text !== 'string' || !/^[1-9][0-9]*$/.test(text)) {
-    throw new Error(`runtime token ${name} claim is invalid`);
-  }
-  const value = Number(text);
-  if (!Number.isSafeInteger(value)) {
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) {
     throw new Error(`runtime token ${name} claim is invalid`);
   }
   return value;
@@ -707,14 +807,19 @@ function normalizeRoleSessionName(raw) {
     throw new Error('instance_id is invalid');
   }
   const instanceID = raw.trim();
-  if (!/^i-[A-Fa-f0-9]{8,32}$/.test(instanceID)) {
+  if (!instanceIDPattern.test(instanceID) && !isGuestID(instanceID)) {
     throw new Error('instance_id is invalid');
   }
   return instanceID;
 }
 
+// The runner role's trust and grants, and the cache bucket's policy, know
+// brokered sessions by the prefix runs-on-cache-i-: a host guest's session
+// is named runs-on-cache-i-host-<host id>.<hex>, so that they need not know
+// guests.
 function brokeredRoleSessionName(instanceID) {
-  return `${brokeredSessionNamePrefix}${normalizeRoleSessionName(instanceID)}`;
+  const id = normalizeRoleSessionName(instanceID);
+  return `${brokeredSessionNamePrefix}${isGuestID(id) ? 'i-' : ''}${id}`;
 }
 
 function base64urlDecode(value) {
@@ -795,6 +900,7 @@ module.exports = {
   defaultIssuerForEnterpriseURL,
   instanceIDFromCallerUserID,
   jobRepositoryIDs,
+  loadBrokerConfig,
   normalizeAccessControls,
   normalizeCallerIdentityProof,
   normalizeEvent,
@@ -806,6 +912,8 @@ module.exports = {
   setS3ClientForTesting,
   stsHostnamesForRegion,
   tokenRepositoryIDs,
+  validateAllowedOwner,
   validateRuntimeToken,
+  validateCallerArn,
   validateCallerIdentityProof,
 };

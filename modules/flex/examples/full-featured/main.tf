@@ -16,14 +16,9 @@ provider "aws" {
   region = var.aws_region
 }
 
-# The Region's own zones, not opted-in Local or Wavelength Zones. No state
-# filter: a zone AWS reports impaired would otherwise drop out of the list and
-# move the later subnets to other zones, which replaces them.
+# Get available AZs
 data "aws_availability_zones" "available" {
-  filter {
-    name   = "opt-in-status"
-    values = ["opt-in-not-required"]
-  }
+  state = "available"
 }
 
 # VPC Module - Creates full networking infrastructure
@@ -34,9 +29,7 @@ module "vpc" {
   name = "${var.stack_name}-vpc"
   cidr = var.vpc_cidr
 
-  # Up to three zones: more zones give runners more EC2 capacity. In a Region
-  # with two (such as us-west-1), the third subnet goes to the first zone.
-  azs             = slice(data.aws_availability_zones.available.names, 0, min(3, length(data.aws_availability_zones.available.names)))
+  azs             = slice(data.aws_availability_zones.available.names, 0, 3)
   private_subnets = var.private_subnet_cidrs
   public_subnets  = var.public_subnet_cidrs
 

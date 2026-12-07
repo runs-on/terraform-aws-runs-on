@@ -1,0 +1,87 @@
+#!/bin/bash
+# RunsOn Mac host setup: ec2-macos-init runs it once, as root, at the
+# instance's first boot. It enrolls the Mac with the stack under its own
+# instance role, installs runs-on-hostd, and restarts the Mac so that the VM
+# account logs in. Its log is /var/log/runs-on-setup.log.
+set -euo pipefail
+exec >>/var/log/runs-on-setup.log 2>&1
+set -x
+date -u
+export PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export AWS_REGION="${region}" AWS_DEFAULT_REGION="${region}"
+
+# Grow the system volume to its EBS volume's size (AWS's steps for EC2
+# Macs): the partition map first, then the APFS container.
+root_info="$(diskutil info /)"
+root_container="$(printf '%s\n' "$root_info" | awk -F: '$1 ~ /^[[:space:]]*APFS Container( Reference)?[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2; exit}')"
+root_store="$(printf '%s\n' "$root_info" | awk -F: '$1 ~ /^[[:space:]]*APFS Physical Store[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2; exit}')"
+if [[ "$root_container" =~ ^disk[0-9]+$ && "$root_store" =~ ^disk[0-9]+s[0-9]+$ ]]; then
+  printf 'y\n' | diskutil repairDisk "$(printf '%s\n' "$root_store" | sed -E 's/s[0-9]+$//')" || true
+  diskutil apfs resizeContainer "$root_container" 0 || true
+fi
+
+dir=/var/lib/runs-on-hostd
+mkdir -p "$dir"
+chmod 700 "$dir"
+
+# Saved VMs (a guest restored in seconds instead of booted in 35) pay off
+# from a Mac's internal SSD only: from an EBS volume a restore is slower
+# than a boot. With internal_disk, the VMs live there.
+saved="-vz-saved=false"
+%{ if internal_disk != "" ~}
+if ! mount | grep -F " on ${internal_disk} (" >/dev/null; then
+  echo "internal_disk ${internal_disk} is not a mounted volume" >&2
+  exit 1
+fi
+diskutil enableOwnership "${internal_disk}" || true
+mkdir -p "${internal_disk}/runs-on-vz"
+chown root:wheel "${internal_disk}/runs-on-vz"
+chmod 755 "${internal_disk}/runs-on-vz"
+ln -sfn "${internal_disk}/runs-on-vz" "$dir/vz"
+saved="-vz-saved=true"
+# The VM account's keychain holds the saved VMs' key, which needs a secure
+# token: an administrator grants it. ec2-user gets a password nobody keeps
+# for that (it has none, and logs in with its SSH key or Session Manager).
+set +x
+admin_password="$(openssl rand -hex 24)"
+dscl . -passwd /Users/ec2-user "$admin_password"
+export RUNS_ON_VZ_ADMIN=ec2-user RUNS_ON_VZ_ADMIN_PASSWORD="$admin_password"
+unset admin_password
+set -x
+%{ endif ~}
+
+# runs-on-hostd comes from the stack's bucket: its controller publishes its
+# own release's with its SHA-256, so host and stack match.
+key="bin/hostd-darwin-arm64"
+want="$(aws s3api head-object --bucket "${bucket}" --key "$key" --query Metadata.sha256 --output text)"
+if [ -z "$want" ] || [ "$want" = None ]; then
+  echo "missing sha256 metadata on s3://${bucket}/$key" >&2
+  exit 1
+fi
+aws s3 cp "s3://${bucket}/$key" /usr/local/bin/runs-on-hostd.download --only-show-errors
+echo "$want  /usr/local/bin/runs-on-hostd.download" | shasum -a 256 -c
+chmod 755 /usr/local/bin/runs-on-hostd.download
+mv -f /usr/local/bin/runs-on-hostd.download /usr/local/bin/runs-on-hostd
+
+# The stack answers a certificate request within seconds once its
+# controller runs with BYOC on.
+if [ ! -f "$dir/host.json" ]; then
+  for attempt in 1 2 3; do
+    if runs-on-hostd enroll -host "${host_id}" -stack "${stack}" -bucket "${bucket}" -name "${name}" -labels "${labels}"; then
+      break
+    fi
+    if [ "$attempt" = 3 ]; then
+      echo "could not enroll: is BYOC on in stack ${stack}, and its controller running?" >&2
+      exit 1
+    fi
+    sleep 60
+  done
+fi
+
+# install downloads runs-on-vz and the guests' sandboxd, makes the VM
+# account (runs-on-vz, logged in at boot) and installs the daemon.
+runs-on-hostd install -driver vz -image "${guest_image}" -slots "${slots}" -mib "${guests_mib}" "$saved"
+
+if ! launchctl print "gui/$(id -u runs-on-vz)" >/dev/null 2>&1; then
+  shutdown -r now
+fi

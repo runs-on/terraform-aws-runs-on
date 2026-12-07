@@ -1,0 +1,250 @@
+#!/bin/bash
+# RunsOn Nitro host setup, as root. cloud-init runs it at the instance's
+# first boot, and it keeps a copy that runs at every later boot and every
+# hour: its first run reserves the guests' memory and restarts the
+# instance, its second imports the guests' image, enrolls the host with the
+# stack under its own instance role and installs runs-on-hostd, and the
+# later ones import a newer guests' image when there is one (the daemon
+# follows the stack's release by itself). Every step is skipped once done.
+# Its log is /var/log/runs-on-setup.log.
+set -euo pipefail
+exec >>/var/log/runs-on-setup.log 2>&1
+set -x
+date -u
+export AWS_REGION="${region}" AWS_DEFAULT_REGION="${region}"
+
+self=/usr/local/sbin/runs-on-host-setup
+if [ "$0" != "$self" ]; then
+  install -m 700 "$0" "$self"
+  cat > /etc/systemd/system/runs-on-host-setup.service <<'UNIT'
+[Unit]
+Description=RunsOn Nitro host setup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/runs-on-host-setup
+# A failed run (a volume late to attach, a stack mid-deploy) tries again.
+Restart=on-failure
+RestartSec=2min
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  cat > /etc/systemd/system/runs-on-host-setup.timer <<'UNIT'
+[Unit]
+Description=RunsOn Nitro host setup, an hour after its last run
+
+[Timer]
+OnUnitInactiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  # The service runs at every boot, at once; the timer only repeats it.
+  systemctl enable runs-on-host-setup.service
+  systemctl enable --now runs-on-host-setup.timer
+fi
+# One run at a time: the timer's and cloud-init's.
+exec 9>/run/runs-on-host-setup.lock
+flock -n 9 || exit 0
+
+dir=/var/lib/runs-on-hostd
+mkdir -p "$dir"
+chmod 700 "$dir"
+
+# What the daemon runs: e2image and resize2fs for the image, iptables for the
+# guests' firewall.
+{ command -v e2image && command -v iptables-restore; } >/dev/null || dnf install -y -q e2fsprogs iptables-nft tar gzip
+
+# Firecracker and its jailer, once, checked.
+if [ ! -x /usr/local/bin/firecracker ] || [ ! -x /usr/local/bin/jailer ]; then
+  curl -fsSL --retry 5 -o "$dir/firecracker.tgz" "${firecracker_url}"
+  echo "${firecracker_sha256}  $dir/firecracker.tgz" | sha256sum -c
+  tmp="$(mktemp -d)"
+  tar -xzf "$dir/firecracker.tgz" -C "$tmp"
+  for bin in firecracker jailer; do
+    install -m 755 "$(find "$tmp" -type f -name "$bin-v*" ! -name '*.debug' | head -n 1)" "/usr/local/bin/$bin"
+  done
+  rm -rf "$tmp" "$dir/firecracker.tgz"
+fi
+
+# runs-on-hostd comes from the stack's bucket, where its controller
+# publishes its own release's with its SHA-256. Once installed, the daemon
+# follows the stack's release by itself.
+new=/usr/local/bin/runs-on-hostd.new
+hostd=/usr/local/bin/runs-on-hostd
+if [ ! -f /etc/systemd/system/runs-on-hostd.service ]; then
+  key="bin/hostd-linux-${machine}"
+  want="$(aws s3api head-object --bucket "${bucket}" --key "$key" --query Metadata.sha256 --output text)"
+  if [ -z "$want" ] || [ "$want" = None ]; then
+    echo "missing sha256 metadata on s3://${bucket}/$key" >&2
+    exit 1
+  fi
+  aws s3 cp "s3://${bucket}/$key" "$new" --only-show-errors
+  echo "$want  $new" | sha256sum -c
+  chmod 755 "$new"
+  hostd="$new"
+fi
+
+# The guests' memory is the kernel's CMA area, which only boot arguments
+# size and place: without it every sandbox fails with ENOMEM. hostd knows
+# them for this instance; they are set once, and the instance restarts.
+args="$("$hostd" nitro-args -mib "${guests_mib}")"
+missing=""
+for a in $args; do
+  grep -qwF -- "$a" /proc/cmdline || missing=1
+done
+if [ -n "$missing" ]; then
+  if [ -f "$dir/boot-args-set" ]; then
+    echo "the kernel did not boot with '$args' after they were set: see /proc/cmdline" >&2
+    exit 1
+  fi
+  grubby --update-kernel=ALL --remove-args="cma nokaslr" --args="$args"
+  touch "$dir/boot-args-set"
+  rm -f "$new"
+  shutdown -r now
+  exit 0
+fi
+
+# The guests' image is an AMI's root snapshot: its filesystem and its
+# kernel, copied from a volume made of it (about a minute and a half), then
+# the volume is deleted. Which AMI is in the instance's runs-on-guest-image
+# tag, read at every run: an AMI id, or "<owner>/<name prefix>" for the
+# newest AMI of that name. A new one is imported under the running daemon,
+# whose next guests boot it; running guests keep theirs.
+imds() {
+  set +x # always in a subshell: the token stays out of the log
+  local token
+  token="$(curl -sf -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' http://169.254.169.254/latest/api/token)" &&
+    curl -sf -H "X-aws-ec2-metadata-token: $token" "http://169.254.169.254/latest/meta-data/$1"
+}
+# The snapshot to import, or nothing when it cannot be told now.
+guest_snapshot() {
+  local want ami root
+  want="$(imds tags/instance/runs-on-guest-image)" || return 0
+  case "$want" in
+    ami-*) ami="$want" ;;
+    */*) ami="$(aws ec2 describe-images --owners "$${want%%/*}" \
+      --filters "Name=name,Values=$${want#*/}-*" Name=state,Values=available \
+      --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)" || return 0 ;;
+    *) return 0 ;;
+  esac
+  case "$ami" in ami-*) ;; *) return 0 ;; esac
+  root="$(aws ec2 describe-images --image-ids "$ami" --query 'Images[0].RootDeviceName' --output text)" || return 0
+  aws ec2 describe-images --image-ids "$ami" \
+    --query "Images[0].BlockDeviceMappings[?DeviceName=='$root']|[0].Ebs.SnapshotId" --output text || true
+}
+# A host of an Auto Scaling group is given no id and no name: it makes its
+# id at its first run, and is named after its instance.
+host_id="${host_id}"
+if [ -z "$host_id" ]; then
+  # Under its group's prefix, when it has one: the stack gives a host of a
+  # group the group's labels, and the role reaches that prefix alone.
+  [ -s "$dir/host-id" ] || printf '%s' "${host_id_prefix}$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')" | cut -c1-16 > "$dir/host-id"
+  host_id="$(cat "$dir/host-id")"
+fi
+name="${name}"
+[ -n "$name" ] || name="$(imds instance-id)"
+
+# Volumes an interrupted run left: this host's image volumes, and no other.
+# Hosts of an Auto Scaling group share the tag their role may act on, so
+# each takes only the volumes made on its own instance, and those that an
+# instance that is gone left over an hour ago.
+image_volumes=("Name=tag:runs-on-guest-image-of,Values=${image_volumes_of}")
+%{ if image_volumes_shared ~}
+image_volumes+=("Name=tag:runs-on-guest-image-on,Values=$(imds instance-id)")
+%{ endif ~}
+drop_image_volumes() {
+  local v
+%{ if image_volumes_shared ~}
+  for v in $(aws ec2 describe-volumes --filters "Name=tag:runs-on-guest-image-of,Values=${image_volumes_of}" Name=status,Values=available \
+    --query "Volumes[?CreateTime<'$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%S)'].VolumeId" --output text); do
+    aws ec2 delete-volume --volume-id "$v" || true
+  done
+%{ endif ~}
+  for v in $(aws ec2 describe-volumes --filters "$${image_volumes[@]}" --query 'Volumes[].VolumeId' --output text); do
+    aws ec2 detach-volume --volume-id "$v" >/dev/null 2>&1 || true
+    aws ec2 wait volume-available --volume-ids "$v"
+    aws ec2 delete-volume --volume-id "$v"
+  done
+}
+# It runs in a list (||), where set -e does not stop it: each step checks
+# itself.
+import_guest_image() {
+  local snap="$1" vol dev n ok=1
+  drop_image_volumes || return 1
+  vol="$(aws ec2 create-volume --snapshot-id "$snap" --availability-zone "$(imds placement/availability-zone)" \
+    --volume-type gp3 --iops 4000 --throughput 400 \
+    --tag-specifications "ResourceType=volume,Tags=[{Key=runs-on-guest-image-of,Value=${image_volumes_of}},{Key=runs-on-guest-image-on,Value=$(imds instance-id)},{Key=runs-on-hosts-of,Value=${stack}},{Key=Name,Value=${stack}-$name-guest-image}]" \
+    --query VolumeId --output text)" || return 1
+  dev="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$${vol/-/}"
+  if aws ec2 wait volume-available --volume-ids "$vol" &&
+    aws ec2 attach-volume --volume-id "$vol" --instance-id "$(imds instance-id)" --device /dev/sdf >/dev/null; then
+    for n in $(seq 1 60); do
+      [ -e "$dev" ] && break
+      sleep 1
+    done
+    "$hostd" import-image -name "${guest_image}" -from "$dev" -version "$snap" && ok=0
+  fi
+  drop_image_volumes || true
+  return "$ok"
+}
+have_image="$(cat "$dir/firecracker/disks/${guest_image}/version" 2>/dev/null || true)"
+snap="$(guest_snapshot)"
+case "$snap" in
+  snap-*)
+    if [ "$snap" != "$have_image" ]; then
+      # A failed import of a newer image leaves the host on the one it has.
+      import_guest_image "$snap" || [ -n "$have_image" ]
+    fi
+    ;;
+  *)
+    if [ -z "$have_image" ]; then
+      echo "no guests' image: the runs-on-guest-image tag names no AMI this instance's role can find" >&2
+      exit 1
+    fi
+    ;;
+esac
+
+# Installed already: the daemon stays as it is.
+if [ "$hostd" != "$new" ]; then
+  systemctl start runs-on-hostd
+  exit 0
+fi
+
+# The stack answers a certificate request within seconds once its
+# controller runs with BYOC on.
+if [ ! -f "$dir/host.json" ]; then
+  for attempt in 1 2 3; do
+    if "$new" enroll -host "$host_id" -stack "${stack}" -bucket "${bucket}" -name "$name" -labels "${labels}"; then
+      break
+    fi
+    if [ "$attempt" = 3 ]; then
+      echo "could not enroll: is BYOC on in stack ${stack}, and its controller running?" >&2
+      exit 1
+    fi
+    sleep 60
+  done
+fi
+
+# The image's kernel boots in direct mode only. With a kernel of yours the
+# guests boot it instead, as confidential sandboxes (README).
+backend=nitro-direct
+kernel=()
+if [ -n "${kernel_url}" ]; then
+  curl -fsSL --retry 5 -o "$dir/guest-kernel.part" "${kernel_url}"
+  echo "${kernel_sha256}  $dir/guest-kernel.part" | sha256sum -c
+  mv -f "$dir/guest-kernel.part" "$dir/guest-kernel"
+  backend=nitro
+  kernel=(-kernel "$dir/guest-kernel")
+fi
+
+# install downloads the guests' sandboxd (the stack's, as hostd is), copies
+# itself to /usr/local/bin/runs-on-hostd and starts the daemon.
+"$new" install -driver firecracker -firecracker-backend "$backend" "$${kernel[@]}" -jailer /usr/local/bin/jailer \
+  -image "${guest_image}" -slots "${slots}" -cpus "${guests_cpus}" -mib "${guests_mib}" ${hostd_args}
+rm -f "$new"

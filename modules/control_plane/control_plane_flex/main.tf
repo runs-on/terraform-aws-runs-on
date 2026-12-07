@@ -80,8 +80,8 @@ locals {
       memory = 1024
     }
     xhigh = {
-      cpu    = 1024
-      memory = 2048
+      cpu    = 512
+      memory = 1024
     }
   }
   app_size_config = local.app_size_presets[local.runtime.size]

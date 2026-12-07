@@ -22,7 +22,7 @@ Public module source:
 ```hcl
 module "runs_on_fleet" {
   source  = "runs-on/runs-on/aws//modules/fleet"
-  version = "v3.7.1"
+  version = "v3.6.0"
 }
 ```
 
@@ -54,7 +54,7 @@ variable "vpc_cidr" {
 variable "public_subnet_cidrs" {
   description = "CIDR blocks for public subnets"
   type        = list(string)
-  default     = ["10.42.0.0/20", "10.42.16.0/20", "10.42.32.0/20"]
+  default     = ["10.42.0.0/20", "10.42.16.0/20"]
 }
 
 variable "github_enterprise_name" {
@@ -106,14 +106,8 @@ provider "github" {
   token = var.github_enterprise_pat
 }
 
-# The Region's own zones, not opted-in Local or Wavelength Zones. No state
-# filter: a zone AWS reports impaired would otherwise drop out of the list and
-# move the later subnets to other zones, which replaces them.
 data "aws_availability_zones" "available" {
-  filter {
-    name   = "opt-in-status"
-    values = ["opt-in-not-required"]
-  }
+  state = "available"
 }
 
 module "vpc" {
@@ -123,9 +117,7 @@ module "vpc" {
   name = "${var.stack_name}-vpc"
   cidr = var.vpc_cidr
 
-  # Up to three zones: more zones give runners more EC2 capacity. In a Region
-  # with two (such as us-west-1), the third subnet goes to the first zone.
-  azs            = slice(data.aws_availability_zones.available.names, 0, min(3, length(data.aws_availability_zones.available.names)))
+  azs            = slice(data.aws_availability_zones.available.names, 0, 2)
   public_subnets = var.public_subnet_cidrs
 
   enable_nat_gateway = false
@@ -173,7 +165,7 @@ locals {
 
 module "runs_on_fleet" {
   source  = "runs-on/runs-on/aws//modules/fleet"
-  version = "v3.7.1"
+  version = "v3.6.0"
 
   stack_name             = var.stack_name
   github_enterprise_pat  = var.github_enterprise_pat
@@ -236,9 +228,9 @@ All fields are optional. `tags` is a map of strings; every other field is a stri
 ### Runners
 
 <!-- fleet-catalog-contract: RunnerSpec -->
-Accepted fields: `cpu`, `disk`, `extras`, `family`, `id`, `image`, `nested-virt`, `preinstall`, `prerun`, `private`, `ram`, `retry`, `spot`, `ssh`, `sticky`, `tags`, `volume`, `zone`.
+Accepted fields: `backend`, `cpu`, `disk`, `extras`, `family`, `id`, `image`, `inherit`, `nested-virt`, `platform`, `preinstall`, `prerun`, `private`, `ram`, `retry`, `size`, `spot`, `ssh`, `sticky`, `tags`, `volume`, `zone`.
 
-`cpu` and `ram` accept one integer, a numeric string, or a list of integers or numeric strings. `extras`, `family`, `tags`, and `zone` accept one string or a list of strings. `zone` keeps the runners in the stack's subnets of those availability zones, by name (`eu-west-1a`) or zone ID (`euw1-az1`). `retry` also accepts a boolean. `nested-virt`, `private`, and `ssh` accept a boolean or the string `"true"` or `"false"`. `spot` accepts a boolean, a supported allocation strategy string, or `"only"` (Spot without on-demand fallback: jobs wait for Spot capacity). The remaining fields are strings.
+`cpu` and `ram` accept one integer, a numeric string, or a list of integers or numeric strings. `extras`, `family`, `tags`, and `zone` accept one string or a list of strings. `zone` keeps the runners in the stack's subnets of those availability zones, by name (`eu-west-1a`) or zone ID (`euw1-az1`). `retry` also accepts a boolean. `nested-virt`, `private`, and `ssh` accept a boolean or the string `"true"` or `"false"`. `spot` accepts a boolean or a supported allocation strategy string. The remaining fields are strings.
 
 ### Fleets
 
@@ -321,7 +313,7 @@ The rendered runtime secret still carries the internal `github_private_key` fiel
 
 Set `enable_ecr = true` to create a stack-scoped ECR repository for Docker images and BuildKit caches shared between Fleet jobs. Add `ecr-cache` to a runner's `extras` so the agent exports `RUNS_ON_ECR_CACHE` and configures Docker credentials on Linux runners.
 
-The runner role can read and write only this generated repository. Images expire after `cache_expiration_days` (10 by default), and the repository is force-deleted with the stack because its contents are ephemeral.
+The runner role can read and write only this generated repository. Images expire after 10 days, and the repository is force-deleted with the stack because its contents are ephemeral.
 
 ```hcl
 module "runs_on_fleet" {
@@ -433,20 +425,18 @@ You can also create the rule outside the module with `aws_ecr_pull_through_cache
 | <a name="input_app_budget_daily_usd"></a> [app\_budget\_daily\_usd](#input\_app\_budget\_daily\_usd) | Daily AWS cost budget in USD for this stack, filtered by the configured cost allocation tag. Set to 0 to disable the budget. Fleet does not activate the cost allocation tag: activate it in AWS Billing (in the management account for AWS Organizations member accounts), or the budget sees no spend. | `number` | `10` | no |
 | <a name="input_app_capacity_provider"></a> [app\_capacity\_provider](#input\_app\_capacity\_provider) | Fargate capacity provider for the Fleet worker service. Use fargate\_spot to lower idle cost for small installs; interrupted in-flight assigned jobs are reconciled by the Fleet runtime. | `string` | `"fargate"` | no |
 | <a name="input_app_size"></a> [app\_size](#input\_app\_size) | Preset for the Fleet worker service, default EC2 launch concurrency, and default registration concurrency. Allowed values: small, medium, high, xhigh. | `string` | `"small"` | no |
-| <a name="input_app_tag"></a> [app\_tag](#input\_app\_tag) | Application/agent tag published into the cache bucket and passed to runners. Passing null falls back to the default, which release publication pins to the released version. | `string` | `"v3.7.1"` | no |
+| <a name="input_app_tag"></a> [app\_tag](#input\_app\_tag) | Application/agent tag published into the cache bucket and passed to runners. Passing null falls back to the default, which release publication pins to the released version. | `string` | `"dev"` | no |
 | <a name="input_bootstrap_tag"></a> [bootstrap\_tag](#input\_bootstrap\_tag) | Bootstrap release tag used by the shared compute bootstrap template. | `string` | `"v0.1.17"` | no |
 | <a name="input_cache_bucket_namespace"></a> [cache\_bucket\_namespace](#input\_cache\_bucket\_namespace) | S3 namespace for the cache bucket. Use account-regional when an organization SCP requires account-regional S3 bucket names. | `string` | `"global"` | no |
 | <a name="input_cache_bucket_versioning_enabled"></a> [cache\_bucket\_versioning\_enabled](#input\_cache\_bucket\_versioning\_enabled) | Enable S3 object versioning for the cache bucket. | `bool` | `false` | no |
-| <a name="input_cache_expiration_days"></a> [cache\_expiration\_days](#input\_cache\_expiration\_days) | Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable\_ecr). | `number` | `10` | no |
+| <a name="input_cache_expiration_days"></a> [cache\_expiration\_days](#input\_cache\_expiration\_days) | Number of days to retain cache artifacts. | `number` | `10` | no |
 | <a name="input_container_insights_enabled"></a> [container\_insights\_enabled](#input\_container\_insights\_enabled) | Enable ECS Container Insights on the control-plane cluster. Disabled by default: Container Insights publishes custom CloudWatch metrics billed per metric, a fixed cost the RunsOn dashboards do not need. | `bool` | `false` | no |
-| <a name="input_control_plane_security_group_ids"></a> [control\_plane\_security\_group\_ids](#input\_control\_plane\_security\_group\_ids) | Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security\_group\_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc\_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security\_group\_ids with the runners. | `list(string)` | `[]` | no |
-| <a name="input_control_plane_subnet_ids"></a> [control\_plane\_subnet\_ids](#input\_control\_plane\_subnet\_ids) | Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private\_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private\_mode: public subnets with a public IP for false, private\_subnet\_ids otherwise. | `list(string)` | `[]` | no |
 | <a name="input_cost_allocation_tag"></a> [cost\_allocation\_tag](#input\_cost\_allocation\_tag) | Tag key used for cost allocation. | `string` | `"stack"` | no |
 | <a name="input_ecr_pull_through_cache_rules"></a> [ecr\_pull\_through\_cache\_rules](#input\_ecr\_pull\_through\_cache\_rules) | Existing ECR pull-through cache rules to reference for Fleet runner image pulls. Create or import the regional rules outside the RunsOn module. | <pre>map(object({<br/>    ecr_repository_prefix      = string<br/>    upstream_registry_url      = string<br/>    upstream_repository_prefix = optional(string)<br/>  }))</pre> | `{}` | no |
 | <a name="input_enable_bedrock"></a> [enable\_bedrock](#input\_enable\_bedrock) | Enable Amazon Bedrock access for EC2 runner instances. | `bool` | `false` | no |
-| <a name="input_enable_cache_isolation"></a> [enable\_cache\_isolation](#input\_enable\_cache\_isolation) | Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way. | `bool` | `true` | no |
+| <a name="input_enable_cache_isolation"></a> [enable\_cache\_isolation](#input\_enable\_cache\_isolation) | Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in | `bool` | `false` | no |
 | <a name="input_enable_ecr"></a> [enable\_ecr](#input\_enable\_ecr) | Enable an ECR repository for ephemeral Docker image and BuildKit cache storage. | `bool` | `false` | no |
-| <a name="input_enable_stickydisk_isolation"></a> [enable\_stickydisk\_isolation](#input\_enable\_stickydisk\_isolation) | Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'. | `bool` | `true` | no |
+| <a name="input_enable_stickydisk_isolation"></a> [enable\_stickydisk\_isolation](#input\_enable\_stickydisk\_isolation) | Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in | `bool` | `false` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | Environment name used by the workflow targeting contract. | `string` | `"production"` | no |
 | <a name="input_extra_env_vars"></a> [extra\_env\_vars](#input\_extra\_env\_vars) | Additional environment variables to set on the Fleet worker service. | `map(string)` | `{}` | no |
 | <a name="input_force_destroy_buckets"></a> [force\_destroy\_buckets](#input\_force\_destroy\_buckets) | Allow the cache bucket to be destroyed while non-empty. | `bool` | `false` | no |
@@ -459,7 +449,7 @@ You can also create the rule outside the module with `aws_ecr_pull_through_cache
 | <a name="input_integration_step_security_api_key"></a> [integration\_step\_security\_api\_key](#input\_integration\_step\_security\_api\_key) | API key for StepSecurity integration (optional). | `string` | `""` | no |
 | <a name="input_ipv6_enabled"></a> [ipv6\_enabled](#input\_ipv6\_enabled) | Enable IPv6 on EC2 runner launch templates. | `bool` | `false` | no |
 | <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | CloudWatch Logs retention in days. Control-plane Lambda logs keep at least 14 days. | `number` | `7` | no |
-| <a name="input_maintenance_mode"></a> [maintenance\_mode](#input\_maintenance\_mode) | Enable maintenance mode: scales the Fleet controller to zero. Scale set sessions close, new jobs wait on GitHub, and running jobs finish | `bool` | `false` | no |
+| <a name="input_maintenance_mode"></a> [maintenance\_mode](#input\_maintenance\_mode) | Enable maintenance mode (disables queue processing and leader election) | `bool` | `false` | no |
 | <a name="input_messaging_kms_key_arn"></a> [messaging\_kms\_key\_arn](#input\_messaging\_kms\_key\_arn) | Customer-managed KMS key ARN used to encrypt the SNS alerts topic (Fleet creates no SQS queues). Leave empty for no SSE on the topic (SNS default disk encryption only). The module grants RunsOn roles access through IAM, so the key policy must delegate to IAM in this account, and must allow budgets.amazonaws.com kms:GenerateDataKey and kms:Decrypt when app\_budget\_daily\_usd > 0. | `string` | `""` | no |
 | <a name="input_otel_exporter_endpoint"></a> [otel\_exporter\_endpoint](#input\_otel\_exporter\_endpoint) | OpenTelemetry exporter endpoint for observability (optional) | `string` | `""` | no |
 | <a name="input_otel_exporter_headers"></a> [otel\_exporter\_headers](#input\_otel\_exporter\_headers) | OpenTelemetry exporter headers as comma-separated key=value pairs, as in OTEL\_EXPORTER\_OTLP\_HEADERS. Values may be percent-encoded: authorization=Bearer%20KEY and authorization=Bearer KEY are equivalent (optional) | `string` | `""` | no |
@@ -474,9 +464,9 @@ You can also create the rule outside the module with `aws_ecr_pull_through_cache
 | <a name="input_runner_custom_policy_arns"></a> [runner\_custom\_policy\_arns](#input\_runner\_custom\_policy\_arns) | Optional managed policy ARNs attached to the EC2 runner role. Use this when policy ARNs are computed by other resources. | `list(string)` | `[]` | no |
 | <a name="input_runner_custom_tags"></a> [runner\_custom\_tags](#input\_runner\_custom\_tags) | Additional custom tags propagated to launched runner instances. | `list(string)` | `[]` | no |
 | <a name="input_runner_max_runtime"></a> [runner\_max\_runtime](#input\_runner\_max\_runtime) | Maximum runtime in minutes passed to the shared compute bootstrap template. | `number` | `60` | no |
-| <a name="input_runtime_image"></a> [runtime\_image](#input\_runtime\_image) | RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image. | `string` | `"public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1@sha256:5ea59f216c4762902acd1c6ff2310fa3c4d474e34670f733949aaeafc1b97c7b"` | no |
-| <a name="input_security_group_ids"></a> [security\_group\_ids](#input\_security\_group\_ids) | Security group IDs for runners and, unless control\_plane\_security\_group\_ids is set, the Fleet worker. Leave empty to create a dedicated group. | `list(string)` | `[]` | no |
-| <a name="input_spot_circuit_breaker"></a> [spot\_circuit\_breaker](#input\_spot\_circuit\_breaker) | Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW\_MINUTES/RECOVERY\_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW\_MINUTES, that family launches on-demand for RECOVERY\_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter). | `string` | `""` | no |
+| <a name="input_runtime_image"></a> [runtime\_image](#input\_runtime\_image) | RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image. | `string` | `"public.ecr.aws/c5h5o9k1/runs-on/runs-on:test"` | no |
+| <a name="input_security_group_ids"></a> [security\_group\_ids](#input\_security\_group\_ids) | Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group. | `list(string)` | `[]` | no |
+| <a name="input_spot_circuit_breaker"></a> [spot\_circuit\_breaker](#input\_spot\_circuit\_breaker) | Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW\_MINUTES/RECOVERY\_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW\_MINUTES, that family launches on-demand for RECOVERY\_MINUTES, and a target goes on-demand once all its families are paused. "false" disables it; empty uses the built-in default "2/15/30" (same semantics as the Flex SpotCircuitBreaker stack parameter). | `string` | `""` | no |
 | <a name="input_ssh_allowed"></a> [ssh\_allowed](#input\_ssh\_allowed) | Allow SSH ingress when the module creates its own security group. | `bool` | `false` | no |
 | <a name="input_ssh_cidr_range"></a> [ssh\_cidr\_range](#input\_ssh\_cidr\_range) | CIDR range allowed for SSH access when the module creates its own security group. | `string` | `"0.0.0.0/0"` | no |
 | <a name="input_ssm_allowed"></a> [ssm\_allowed](#input\_ssm\_allowed) | Enable SSM access for runner instances. When true, this attaches AmazonSSMManagedEC2InstanceDefaultPolicy to the runner instance role. | `bool` | `true` | no |

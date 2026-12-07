@@ -103,7 +103,7 @@ variable "runners" {
       for _, runner in var.runners : can(keys(runner)) ? length(setsubtract(
         toset(keys(runner)),
         # fleet-catalog-contract: RunnerSpec
-        toset(["cpu", "disk", "extras", "family", "id", "image", "nested-virt", "preinstall", "prerun", "private", "ram", "retry", "spot", "ssh", "sticky", "tags", "volume", "zone"]),
+        toset(["backend", "cpu", "disk", "extras", "family", "id", "image", "inherit", "nested-virt", "platform", "preinstall", "prerun", "private", "ram", "retry", "size", "spot", "ssh", "sticky", "tags", "volume", "zone"]),
       )) == 0 : false
     ]) : false
     error_message = "Each runner must be an object and may only use supported RunnerSpec fields. Fleet does not support runner debug."
@@ -163,7 +163,7 @@ variable "fleets" {
 }
 
 variable "spot_circuit_breaker" {
-  description = "Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. \"false\" disables it; empty uses the built-in default \"2/15/30\" (same semantics as the Flex SpotCircuitBreaker stack parameter)."
+  description = "Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. \"false\" disables it; empty uses the built-in default \"2/15/30\" (same semantics as the Flex SpotCircuitBreaker stack parameter)."
   type        = string
   default     = ""
 }
@@ -190,24 +190,10 @@ variable "private_subnet_ids" {
   default     = []
 }
 
-variable "control_plane_subnet_ids" {
-  description = "Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for false, private_subnet_ids otherwise."
-  type        = list(string)
-  default     = []
-  nullable    = false
-}
-
 variable "security_group_ids" {
-  description = "Security group IDs for runners and, unless control_plane_security_group_ids is set, the Fleet worker. Leave empty to create a dedicated group."
+  description = "Security group IDs for runners and the Fleet worker. Leave empty to create a dedicated group."
   type        = list(string)
   default     = []
-}
-
-variable "control_plane_security_group_ids" {
-  description = "Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners."
-  type        = list(string)
-  default     = []
-  nullable    = false
 }
 
 variable "private_mode" {
@@ -265,7 +251,7 @@ variable "tags" {
 variable "runtime_image" {
   description = "RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1@sha256:5ea59f216c4762902acd1c6ff2310fa3c4d474e34670f733949aaeafc1b97c7b"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:test"
   nullable    = false
 }
 
@@ -353,7 +339,7 @@ variable "app_capacity_provider" {
 }
 
 variable "maintenance_mode" {
-  description = "Enable maintenance mode: scales the Fleet controller to zero. Scale set sessions close, new jobs wait on GitHub, and running jobs finish"
+  description = "Enable maintenance mode (disables queue processing and leader election)"
   type        = bool
   default     = false
 }
@@ -367,7 +353,7 @@ variable "bootstrap_tag" {
 variable "app_tag" {
   description = "Application/agent tag published into the cache bucket and passed to runners. Passing null falls back to the default, which release publication pins to the released version."
   type        = string
-  default     = "v3.7.1"
+  default     = "dev"
   nullable    = false
 }
 
@@ -378,7 +364,7 @@ variable "runner_max_runtime" {
 }
 
 variable "cache_expiration_days" {
-  description = "Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr)."
+  description = "Number of days to retain cache artifacts."
   type        = number
   default     = 10
 
@@ -512,13 +498,13 @@ variable "runner_custom_tags" {
 }
 
 variable "enable_cache_isolation" {
-  description = "Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way."
+  description = "Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "enable_stickydisk_isolation" {
-  description = "Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'."
+  description = "Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in"
   type        = bool
-  default     = true
+  default     = false
 }
