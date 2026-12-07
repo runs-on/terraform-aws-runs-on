@@ -1,0 +1,88 @@
+#!/bin/bash -ex
+mkdir -p /etc/runs-on /runs-on
+cat <<'EOF' > /etc/runs-on/sandboxd.env
+RUNS_ON_STACK="${Stack}"
+AWS_REGION="${Region}"
+RUNS_ON_BUCKET="${Bucket}"
+RUNS_ON_CACHE_BUCKET="${CacheBucket}"
+RUNS_ON_CACHE_BROKER="${CacheBroker}"
+RUNS_ON_ECR_CACHE="${EcrCacheUri}"
+RUNS_ON_EFS_ID="${EfsFileSystemId}"
+RUNS_ON_EFS_GITHUB_ACCESS_POINT="${EfsGitHubAccessPoint}"
+RUNS_ON_EFS_SANDBOX_ACCESS_POINT="${EfsSandboxAccessPoint}"
+RUNS_ON_EFS_AGENTS_ACCESS_POINT="${EfsAgentsAccessPoint}"
+RUNS_ON_ECR_PULL_THROUGH_PREFIXES="${PullThroughPrefixesList}"
+RUNS_ON_ECR_DOCKER_HUB_PREFIX="${DockerHubPrefix}"
+RUNS_ON_GITHUB_URL="${GitHubUrl}"
+RUNS_ON_LOG_LEVEL="${LogLevel}"
+RUNS_ON_EVENTS_QUEUE_URL="${AgentEventsQueue}"
+RUNS_ON_ROLE_ID="${RoleId}"
+RUNS_ON_ISOLATED_ROLE_ID="${IsolatedRoleId}"
+RUNS_ON_AGENT_ROLE_ID="${AgentRoleId}"
+RUNS_ON_UNASSIGNED_CEILING="${UnassignedCeiling}"
+RUNS_ON_BOOTSTRAP_TAG="${BootstrapTag}"
+RUNS_ON_BOOTSTRAP_SHA256_X64="${BootstrapSha256X64}"
+RUNS_ON_BOOTSTRAP_SHA256_ARM64="${BootstrapSha256Arm64}"
+EOF
+
+cat <<'EOF' > /usr/local/bin/runs-on-sandboxd.sh
+#!/bin/bash
+set -euo pipefail
+set -a
+. /etc/runs-on/sandboxd.env
+set +a
+
+# sandboxd powers off on its own; this covers a failed download.
+trap 'echo "THE END"; shutdown -h now' EXIT INT TERM
+
+# The bootstrap runs as root on every sandbox: pinned by hash.
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64) SHA="$RUNS_ON_BOOTSTRAP_SHA256_X64" ;;
+  *) SHA="$RUNS_ON_BOOTSTRAP_SHA256_ARM64" ;;
+esac
+BOOTSTRAP_BIN="/usr/local/bin/runs-on-bootstrap-$RUNS_ON_BOOTSTRAP_TAG"
+if [ ! -f "$BOOTSTRAP_BIN" ]; then
+  curl -fsSL --connect-timeout 3 --max-time 15 --retry 5 \
+    "https://github.com/runs-on/bootstrap/releases/download/$RUNS_ON_BOOTSTRAP_TAG/bootstrap-$RUNS_ON_BOOTSTRAP_TAG-linux-$ARCH" \
+    -o "$BOOTSTRAP_BIN.tmp"
+  echo "$SHA  $BOOTSTRAP_BIN.tmp" | sha256sum -c --quiet
+  mv "$BOOTSTRAP_BIN.tmp" "$BOOTSTRAP_BIN"
+fi
+chmod a+x "$BOOTSTRAP_BIN"
+"$BOOTSTRAP_BIN" --exec "s3://$RUNS_ON_BUCKET/bin/sandboxd-linux-$(uname -m)"
+EOF
+chmod a+x /usr/local/bin/runs-on-sandboxd.sh
+
+# Docker's unit lowers dockerd's OOM score and `docker build` steps
+# inherit it; at 0 they rank with the runner instead of outliving it.
+mkdir -p /etc/systemd/system/docker.service.d
+cat <<'EOF' > /etc/systemd/system/docker.service.d/10-runs-on-oom-score.conf
+[Service]
+OOMScoreAdjust=0
+EOF
+
+cat <<'EOF' > /etc/systemd/system/runs-on-sandboxd.service
+[Unit]
+Description=RunsOn sandboxd
+# After Docker: the host setup stops it to move its data dir.
+After=network-online.target local-fs.target docker.service containerd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Payload output stays on the instance: never the serial
+# console, which anyone with ec2:GetConsoleOutput can read.
+ExecStart=/bin/bash -c 'umask 077; /usr/local/bin/runs-on-sandboxd.sh 2>&1 | tee -a /runs-on/output.log'
+StandardOutput=journal
+StandardError=journal
+Restart=no
+# Payloads run in this unit: a payload process killed for memory
+# must not stop the unit (the default OOMPolicy=stop) and sandboxd.
+OOMPolicy=continue
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl --no-block enable --now runs-on-sandboxd.service
