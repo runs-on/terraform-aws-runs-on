@@ -163,7 +163,7 @@ variable "fleets" {
 }
 
 variable "spot_circuit_breaker" {
-  description = "Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused. \"false\" disables it; empty uses the built-in default \"2/15/30\" (same semantics as the Flex SpotCircuitBreaker stack parameter)."
+  description = "Spot circuit breaker for Fleet launches, formatted as COUNT/WINDOW_MINUTES/RECOVERY_MINUTES and counted per instance family: after COUNT spot interruptions of one family within WINDOW_MINUTES, that family launches on-demand for RECOVERY_MINUTES, and a target goes on-demand once all its families are paused, unless its runner is spot=only. \"false\" disables it; empty uses the built-in default \"2/15/30\" (same semantics as the Flex SpotCircuitBreaker stack parameter)."
   type        = string
   default     = ""
 }
@@ -265,7 +265,7 @@ variable "tags" {
 variable "runtime_image" {
   description = "RunsOn worker image containing the fleetd binary. Override with a runs-on-ci image for live validation. Passing null falls back to the default, which release publication pins to the released image."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.0@sha256:05c8c932f60ea9db2f52c1e6e7368d6334e46a01ae71aa0c3ce300506e490627"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1@sha256:5ea59f216c4762902acd1c6ff2310fa3c4d474e34670f733949aaeafc1b97c7b"
   nullable    = false
 }
 
@@ -367,7 +367,7 @@ variable "bootstrap_tag" {
 variable "app_tag" {
   description = "Application/agent tag published into the cache bucket and passed to runners. Passing null falls back to the default, which release publication pins to the released version."
   type        = string
-  default     = "v3.7.0"
+  default     = "v3.7.1"
   nullable    = false
 }
 
@@ -378,7 +378,7 @@ variable "runner_max_runtime" {
 }
 
 variable "cache_expiration_days" {
-  description = "Number of days to retain cache artifacts."
+  description = "Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr)."
   type        = number
   default     = 10
 
