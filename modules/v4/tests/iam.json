@@ -1,0 +1,708 @@
+{
+  "agent": {
+    "managed": [
+      "\u003cAgentBasePolicy\u003e",
+      "arn:aws:iam::aws:policy/AmazonSSMManagedEC2InstanceDefaultPolicy"
+    ],
+    "statements": []
+  },
+  "agent/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:ec2.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "agent_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"elasticfilesystem:ClientMount\",\"elasticfilesystem:ClientRootAccess\",\"elasticfilesystem:ClientWrite\"],\"c\":[\"StringEquals:elasticfilesystem:AccessPointArn=\\u003cEfsAgentsAccessPoint\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"elasticfilesystem:DescribeMountTargets\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"s3:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}",
+      "{\"a\":[],\"c\":[\"StringNotEquals:elasticfilesystem:AccessPointArn=\\u003cEfsAgentsAccessPoint\\u003e\"],\"e\":\"Deny\",\"na\":[\"elasticfilesystem:DescribeMountTargets\"],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}"
+    ]
+  },
+  "agent_host_guest": {
+    "managed": [
+      "\u003cAgentHostGuestBasePolicy\u003e"
+    ],
+    "statements": []
+  },
+  "agent_host_guest/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringLike:sts:RoleSessionName=host-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cControllerRole\\u003e\"],\"r\":[]}",
+      "{\"a\":[\"sts:SetSourceIdentity\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cControllerRole\\u003e\"],\"r\":[]}"
+    ]
+  },
+  "agent_host_guest_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"s3:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "bucket_cache": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"s3:*\"],\"c\":[\"Bool:aws:SecureTransport=false\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:DeleteObject\",\"s3:DeleteObjectVersion\",\"s3:GetObject\",\"s3:GetObjectAttributes\",\"s3:GetObjectTagging\",\"s3:GetObjectVersion\",\"s3:ListMultipartUploadParts\",\"s3:PutObject\",\"s3:PutObjectTagging\",\"s3:RestoreObject\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\",\"StringNotLike:aws:userid=*:runs-on-cache-i-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e/scoped-cache/*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:PutObject\",\"s3:PutObjectAcl\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e/agents/broker-config.json\",\"\\u003cCacheBucket\\u003e/agents/github-jwks.json\",\"\\u003cCacheBucket\\u003e/runners/cache-bindings/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:DeleteObjectVersion\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e|\\u003cTeardownFunctionRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e/agents/broker-config.json\",\"\\u003cCacheBucket\\u003e/agents/github-jwks.json\",\"\\u003cCacheBucket\\u003e/runners/cache-bindings/*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:GetObjectAttributes\",\"s3:GetObjectTagging\",\"s3:GetObjectVersion\",\"s3:RestoreObject\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e/runners/cache-bindings/*\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketVersions\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\",\"StringLike:s3:prefix=runners/cache-bindings*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketVersions\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\",\"StringLike:s3:prefix=scoped-cache*\",\"StringNotLike:aws:userid=*:runs-on-cache-i-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e\"]}",
+      "{\"a\":[\"s3:ListBucketMultipartUploads\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\",\"StringNotLike:aws:userid=*:runs-on-cache-i-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cCacheBucket\\u003e\"]}"
+    ]
+  },
+  "bucket_substrate": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"s3:*\"],\"c\":[\"ArnEquals:aws:PrincipalArn=\\u003cHostRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[\"\\u003cBucket\\u003e/bin/*\",\"\\u003cBucket\\u003e/hosts/${aws:PrincipalTag/x509Subject/CN}/*\",\"\\u003cBucket\\u003e/hosts/telemetry.json\"],\"p\":[\"*\"],\"r\":[]}",
+      "{\"a\":[\"s3:*\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[\"\\u003cBucket\\u003e/bin/*\",\"\\u003cBucket\\u003e/logs/${aws:userid}/*\",\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"],\"p\":[\"*\"],\"r\":[]}",
+      "{\"a\":[\"s3:*\"],\"c\":[\"Bool:aws:SecureTransport=false\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cBucket\\u003e\",\"\\u003cBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:PutObject\",\"s3:PutObjectAcl\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:DeleteObjectVersion\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e|\\u003cTeardownFunctionRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[],\"c\":[\"ArnEquals:aws:PrincipalArn=\\u003cHostRole\\u003e\"],\"e\":\"Deny\",\"na\":[\"s3:GetObject\"],\"nr\":[\"\\u003cBucket\\u003e/hosts/${aws:PrincipalTag/x509Subject/CN}/csr.pem\"],\"p\":[\"*\"],\"r\":[]}",
+      "{\"a\":[],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[\"s3:GetObject\"],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}"
+    ]
+  },
+  "cache_broker": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": [
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/agents/broker-config.json\",\"\\u003cCacheBucket\\u003e/agents/github-jwks.json\",\"\\u003cCacheBucket\\u003e/runners/cache-bindings/*\"]}"
+    ]
+  },
+  "cache_broker/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "cache_broker_assume": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-cache-brokered|runs-on-cache-repository\",\"StringEquals:aws:RequestTag/runs-on-cache-brokered=true\",\"StringLike:aws:RequestTag/runs-on-cache-repository=*/*\",\"StringLike:sts:RoleSessionName=runs-on-cache-i-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cRunnerRole\\u003e\"]}",
+      "{\"a\":[\"sts:TagSession\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-cache-brokered|runs-on-cache-repository\",\"StringEquals:aws:RequestTag/runs-on-cache-brokered=true\",\"StringLike:aws:RequestTag/runs-on-cache-repository=*/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cRunnerRole\\u003e\"]}"
+    ]
+  },
+  "config_operator": {
+    "managed": [
+      "\u003cConfigOperatorPolicy\u003e"
+    ],
+    "statements": []
+  },
+  "config_operator/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:SetSourceIdentity\"],\"c\":[\"ArnNotLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cControllerRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:arn:aws:iam::123456789012:root\"],\"r\":[]}"
+    ]
+  },
+  "config_operator_policy": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/*\"]}",
+      "{\"a\":[\"s3:ListBucket\"],\"c\":[\"StringLike:s3:prefix=config/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/stack.yml\"]}",
+      "{\"a\":[\"ssm:GetParameter\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/runs-on-v4-test/cli\"]}"
+    ]
+  },
+  "controller_assume_host_guests": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringLike:sts:RoleSessionName=host-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentHostGuestRole\\u003e\",\"\\u003cApiSandboxHostGuestRole\\u003e\"]}",
+      "{\"a\":[\"sts:SetSourceIdentity\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentHostGuestRole\\u003e\",\"\\u003cApiSandboxHostGuestRole\\u003e\"]}"
+    ]
+  },
+  "controller_execution": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+    ],
+    "statements": [
+      "{\"a\":[\"secretsmanager:GetSecretValue\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cOtelHeadersSecret\\u003e\"]}"
+    ]
+  },
+  "controller_execution/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:ecs-tasks.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "controller_microvm": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=lambda.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cApiSandboxMicrovmRole\\u003e\",\"\\u003cRunnerMicrovmRole\\u003e\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=lambda.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cMicrovmImageBuildRole\\u003e\"]}",
+      "{\"a\":[\"lambda:CreateMicrovmImage\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-protocol|runs-on-stack-name\",\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"lambda:DeleteMicrovmImage\",\"lambda:DeleteMicrovmImageVersion\",\"lambda:GetMicrovmImageVersion\",\"lambda:ListMicrovmImageVersions\",\"lambda:TagResource\",\"lambda:UpdateMicrovmImage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:lambda:us-east-1:123456789012:microvm-image:runs-on-v4-test-*\"]}",
+      "{\"a\":[\"lambda:GetMicrovmImage\",\"lambda:ResumeMicrovm\",\"lambda:RunMicrovm\",\"lambda:SuspendMicrovm\",\"lambda:TerminateMicrovm\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:lambda:us-east-1:123456789012:microvm-image:runs-on-v4-test-*\"]}",
+      "{\"a\":[\"lambda:ListManagedMicrovmImageVersions\",\"lambda:ListMicrovmImages\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"lambda:PassNetworkConnector\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:lambda:us-east-1:aws:network-connector:aws-network-connector:INTERNET_EGRESS\",\"arn:aws:lambda:us-east-1:aws:network-connector:aws-network-connector:NO_INGRESS\"]}",
+      "{\"a\":[\"lambda:TagResource\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-protocol|runs-on-stack-name\",\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/microvm/images/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/microvm/sources/*\"]}",
+      "{\"a\":[\"servicequotas:GetServiceQuota\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:servicequotas:us-east-1:123456789012:lambda/*\"]}"
+    ]
+  },
+  "controller_runner_roles": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"iam:AddRoleToInstanceProfile\",\"iam:CreateInstanceProfile\",\"iam:TagInstanceProfile\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.agent.*\",\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.ci.*\",\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbx.*\"]}",
+      "{\"a\":[\"iam:AttachRolePolicy\"],\"c\":[\"ArnEquals:iam:PolicyARN=\\u003cAgentBasePolicy\\u003e|\\u003cAgentHostGuestBasePolicy\\u003e|\\u003cApiSandboxBasePolicy\\u003e|\\u003cApiSandboxHostGuestBasePolicy\\u003e|\\u003cApiSandboxMicrovmBasePolicy\\u003e|\\u003cHostGuestBasePolicy\\u003e|\\u003cRunnerBasePolicy\\u003e|\\u003cRunnerMicrovmBasePolicy\\u003e|arn:aws:iam::123456789012:policy/deploy|arn:aws:iam::aws:policy/AmazonBedrockLimitedAccess|arn:aws:iam::aws:policy/AmazonSSMManagedEC2InstanceDefaultPolicy\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"]}",
+      "{\"a\":[\"iam:CreateRole\",\"iam:TagRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"]}",
+      "{\"a\":[\"iam:DeleteInstanceProfile\",\"iam:GetInstanceProfile\",\"iam:RemoveRoleFromInstanceProfile\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.agent.*\",\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.ci.*\",\"arn:aws:iam::123456789012:instance-profile/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbx.*\"]}",
+      "{\"a\":[\"iam:DeleteRole\",\"iam:DetachRolePolicy\",\"iam:GetRole\",\"iam:ListAttachedRolePolicies\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"]}",
+      "{\"a\":[\"iam:ListInstanceProfiles\",\"iam:ListRoles\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=ec2.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.agent.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.ci.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbx.*\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=lambda.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.cimv.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbxmv.*\"]}",
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringLike:sts:RoleSessionName=host-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.aghg.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.cihg.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbxhg.*\"]}",
+      "{\"a\":[\"sts:SetSourceIdentity\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.aghg.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.cihg.*\",\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.sbxhg.*\"]}"
+    ]
+  },
+  "host": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:BatchGetImage\",\"ecr:GetDownloadUrlForLayer\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:us-east-1:123456789012:repository/runs-on-v4-test/hosts/*\"]}",
+      "{\"a\":[\"ecr:GetAuthorizationToken\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes:log-stream:${aws:PrincipalTag/x509Subject/CN}/hostd\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/*\",\"\\u003cBucket\\u003e/hosts/${aws:PrincipalTag/x509Subject/CN}/host.json\",\"\\u003cBucket\\u003e/hosts/telemetry.json\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/hosts/${aws:PrincipalTag/x509Subject/CN}/csr.pem\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:ReceiveMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:sqs:us-east-1:123456789012:runs-on-v4-test-host-${aws:PrincipalTag/x509Subject/CN}\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sts:AssumeRole\",\"sts:SetSourceIdentity\",\"sts:TagSession\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/hosts/*\"]}"
+    ]
+  },
+  "host/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:SetSourceIdentity\",\"sts:TagSession\"],\"c\":[\"ArnLike:aws:SourceArn=arn:aws:rolesanywhere:us-east-1:123456789012:trust-anchor/*\",\"StringEquals:aws:PrincipalTag/x509Issuer/CN=runs-on-v4-test hosts CA\",\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:rolesanywhere.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "host_guest": {
+    "managed": [
+      "\u003cHostGuestBasePolicy\u003e"
+    ],
+    "statements": []
+  },
+  "host_guest/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringLike:sts:RoleSessionName=host-${aws:PrincipalTag/x509Subject/CN}.*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cHostRole\\u003e\"],\"r\":[]}",
+      "{\"a\":[\"sts:SetSourceIdentity\",\"sts:TagSession\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cHostRole\\u003e\"],\"r\":[]}"
+    ]
+  },
+  "host_guest_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:BatchGetImage\",\"ecr:BatchImportUpstreamImage\",\"ecr:CreateRepository\",\"ecr:GetDownloadUrlForLayer\"],\"c\":[\"StringEquals:aws:RequestedRegion=us-east-1\",\"StringEquals:aws:ResourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:BatchGetImage\",\"ecr:CompleteLayerUpload\",\"ecr:GetDownloadUrlForLayer\",\"ecr:InitiateLayerUpload\",\"ecr:PutImage\",\"ecr:UploadLayerPart\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:GetAuthorizationToken\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"lambda:InvokeFunction\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:lambda:us-east-1:123456789012:function:runs-on-v4-test-cache-broker\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes:log-stream:*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:DeleteObject\",\"s3:DeleteObjectVersion\",\"s3:GetObject\",\"s3:GetObjectVersion\",\"s3:PutObject\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/cache/git/v1/*\",\"\\u003cCacheBucket\\u003e/cache/v1/*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:DeleteObject\",\"s3:GetObject\",\"s3:ListMultipartUploadParts\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/cache/actions/*\",\"\\u003cCacheBucket\\u003e/cache/pkg/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketMultipartUploads\"],\"c\":[\"StringLike:s3:prefix=cache/actions/*|cache/pkg/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "instance": {
+    "managed": [
+      "\u003cRunnerBasePolicy\u003e",
+      "arn:aws:iam::aws:policy/AmazonSSMManagedEC2InstanceDefaultPolicy"
+    ],
+    "statements": [
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:GetObject\",\"s3:ListMultipartUploadParts\",\"s3:PutObject\"],\"c\":[\"StringEquals:aws:PrincipalTag/runs-on-cache-brokered=true\",\"StringLike:aws:userid=*:runs-on-cache-i-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/scoped-cache/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\"],\"c\":[\"StringEquals:aws:PrincipalTag/runs-on-cache-brokered=true\",\"StringLike:aws:userid=*:runs-on-cache-i-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/scoped-cache/*/git/*\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketMultipartUploads\"],\"c\":[\"StringEquals:aws:PrincipalTag/runs-on-cache-brokered=true\",\"StringLike:aws:userid=*:runs-on-cache-i-*\",\"StringLike:s3:prefix=scoped-cache/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\"]}"
+    ]
+  },
+  "instance/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-cache-brokered|runs-on-cache-repository\",\"StringEquals:aws:RequestTag/runs-on-cache-brokered=true\",\"StringLike:aws:RequestTag/runs-on-cache-repository=*/*\",\"StringLike:sts:RoleSessionName=runs-on-cache-i-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cCacheBrokerFunctionRole\\u003e\"],\"r\":[]}",
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:ec2.amazonaws.com\"],\"r\":[]}",
+      "{\"a\":[\"sts:TagSession\"],\"c\":[\"ForAllValues:StringEquals:aws:TagKeys=runs-on-cache-brokered|runs-on-cache-repository\",\"StringEquals:aws:RequestTag/runs-on-cache-brokered=true\",\"StringLike:aws:RequestTag/runs-on-cache-repository=*/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cCacheBrokerFunctionRole\\u003e\"],\"r\":[]}"
+    ]
+  },
+  "interrupt": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:DescribeInstances\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:SendSpotInstanceInterruptions\"],\"c\":[\"StringEquals:aws:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:us-east-1:123456789012:instance/*\"]}"
+    ]
+  },
+  "interrupt/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:fis.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "isolated": {
+    "managed": [
+      "\u003cApiSandboxBasePolicy\u003e",
+      "arn:aws:iam::aws:policy/AmazonSSMManagedEC2InstanceDefaultPolicy"
+    ],
+    "statements": []
+  },
+  "isolated/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:ec2.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "isolated_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"elasticfilesystem:ClientMount\",\"elasticfilesystem:ClientRootAccess\",\"elasticfilesystem:ClientWrite\"],\"c\":[\"StringEquals:elasticfilesystem:AccessPointArn=\\u003cEfsSandboxAccessPoint\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"elasticfilesystem:DescribeMountTargets\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/api:log-stream:*\"]}",
+      "{\"a\":[\"s3:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}",
+      "{\"a\":[],\"c\":[\"StringNotEquals:elasticfilesystem:AccessPointArn=\\u003cEfsSandboxAccessPoint\\u003e\"],\"e\":\"Deny\",\"na\":[\"elasticfilesystem:DescribeMountTargets\"],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}"
+    ]
+  },
+  "isolated_host_guest": {
+    "managed": [
+      "\u003cApiSandboxHostGuestBasePolicy\u003e"
+    ],
+    "statements": []
+  },
+  "isolated_host_guest/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[\"StringLike:sts:RoleSessionName=host-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cControllerRole\\u003e\"],\"r\":[]}",
+      "{\"a\":[\"sts:SetSourceIdentity\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:\\u003cControllerRole\\u003e\"],\"r\":[]}"
+    ]
+  },
+  "isolated_host_guest_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/api:log-stream:*\"]}",
+      "{\"a\":[\"s3:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "isolated_microvm": {
+    "managed": [
+      "\u003cApiSandboxMicrovmBasePolicy\u003e"
+    ],
+    "statements": []
+  },
+  "isolated_microvm/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:TagSession\"],\"c\":[\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "isolated_microvm_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/api:log-stream:*\"]}",
+      "{\"a\":[\"s3:*\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "kernel": {
+    "managed": [
+      "\u003cControllerMicrovmPolicy\u003e",
+      "\u003cControllerRunnerRolesPolicy\u003e",
+      "arn:aws:iam::123456789012:policy/controller"
+    ],
+    "statements": [
+      "{\"a\":[\"ce:GetCostAndUsage\",\"ce:UpdateCostAllocationTagsStatus\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"cloudwatch:PutMetricData\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"dynamodb:BatchWriteItem\",\"dynamodb:DeleteItem\",\"dynamodb:GetItem\",\"dynamodb:PutItem\",\"dynamodb:Query\",\"dynamodb:UpdateItem\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e\",\"\\u003cStateTable\\u003e/index/*\"]}",
+      "{\"a\":[\"ec2:AttachVolume\",\"ec2:DeleteSnapshot\",\"ec2:DeleteVolume\",\"ec2:StartInstances\",\"ec2:StopInstances\",\"ec2:TerminateInstances\"],\"c\":[\"StringEquals:ec2:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateFleet\",\"ec2:DescribeImages\",\"ec2:DescribeInstanceTypes\",\"ec2:DescribeInstances\",\"ec2:DescribeLaunchTemplateVersions\",\"ec2:DescribeSnapshots\",\"ec2:DescribeSpotPriceHistory\",\"ec2:DescribeSubnets\",\"ec2:DescribeVolumes\",\"pricing:GetProducts\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateLaunchTemplateVersion\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cLaunchTemplate\\u003e\",\"\\u003cWindowsLaunchTemplate\\u003e\"]}",
+      "{\"a\":[\"ec2:CreateSnapshot\"],\"c\":[\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:*::snapshot/*\"]}",
+      "{\"a\":[\"ec2:CreateSnapshot\"],\"c\":[\"StringEquals:ec2:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:*:*:volume/*\"]}",
+      "{\"a\":[\"ec2:CreateTags\"],\"c\":[\"StringEquals:ec2:CreateAction=CreateFleet|CreateSnapshot|CreateVolume|RunInstances\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateVolume\"],\"c\":[\"Bool:ec2:Encrypted=true\",\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:*:*:volume/*\"]}",
+      "{\"a\":[\"ec2:CreateVolume\"],\"c\":[\"StringEquals:ec2:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:*::snapshot/*\"]}",
+      "{\"a\":[\"ec2:RunInstances\"],\"c\":[\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:*:*:instance/*\"]}",
+      "{\"a\":[\"ec2:RunInstances\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[\"arn:aws:ec2:*:*:instance/*\"],\"p\":[],\"r\":[]}",
+      "{\"a\":[\"ecs:UpdateService\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecs:us-east-1:123456789012:service/runs-on-v4-test/controller\"]}",
+      "{\"a\":[\"iam:CreateServiceLinkedRole\",\"iam:GetRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling\",\"arn:aws:iam::123456789012:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentRole\\u003e\",\"\\u003cApiSandboxRole\\u003e\",\"\\u003cRunnerRole\\u003e\"]}",
+      "{\"a\":[\"kms:GetPublicKey\",\"kms:Sign\"],\"c\":[\"StringEquals:aws:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:kms:us-east-1:123456789012:key/*\"]}",
+      "{\"a\":[\"rolesanywhere:CreateTrustAnchor\",\"rolesanywhere:ImportCrl\",\"rolesanywhere:TagResource\"],\"c\":[\"StringEquals:aws:RequestTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"rolesanywhere:DeleteCrl\",\"rolesanywhere:DeleteTrustAnchor\",\"rolesanywhere:UpdateCrl\",\"rolesanywhere:UpdateTrustAnchor\"],\"c\":[\"StringEquals:aws:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"rolesanywhere:ListCrls\",\"rolesanywhere:ListTrustAnchors\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/hosts/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/agents/broker-config.json\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/runner/*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/agents/github-jwks.json\",\"\\u003cCacheBucket\\u003e/runners/cache-bindings/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/*\"]}",
+      "{\"a\":[\"s3:ListBucket\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[\"Null:s3:if-none-match=false\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/stack.yml\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/accepted.yml\",\"\\u003cBucket\\u003e/config/status.json\"]}",
+      "{\"a\":[\"secretsmanager:GetSecretValue\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAppSecret\\u003e\"]}",
+      "{\"a\":[\"secretsmanager:GetSecretValue\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cOtelHeadersSecret\\u003e\"]}",
+      "{\"a\":[\"sns:Publish\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAlarmTopic\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:ReceiveMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\",\"\\u003cEC2EventsQueue\\u003e\",\"\\u003cSandboxRequestsQueue\\u003e\",\"\\u003cWebhooksQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:ReceiveMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:CreateQueue\",\"sqs:DeleteQueue\",\"sqs:GetQueueAttributes\",\"sqs:SendMessage\",\"sqs:SetQueueAttributes\",\"sqs:TagQueue\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:sqs:us-east-1:123456789012:runs-on-v4-test-host-*\"]}",
+      "{\"a\":[\"ssm:GetParameter\",\"ssm:GetParameters\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/v4/test/*\"]}",
+      "{\"a\":[\"wafv2:GetIPSet\",\"wafv2:UpdateIPSet\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:wafv2:us-east-1:123456789012:regional/ipset/runs-on-v4-test-webhooks-*/*\"]}"
+    ]
+  },
+  "kernel/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:ecs-tasks.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "microvm": {
+    "managed": [
+      "\u003cRunnerMicrovmBasePolicy\u003e"
+    ],
+    "statements": []
+  },
+  "microvm/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:TagSession\"],\"c\":[\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "microvm_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/microvms:log-stream:*\",\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes:log-stream:*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "microvm_build": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/microvm-images:log-stream:*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/microvm/images/*\"]}"
+    ]
+  },
+  "microvm_build/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:TagSession\"],\"c\":[\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "operator": {
+    "managed": [
+      "\u003cOperatorPolicy\u003e",
+      "\u003cSandboxApiUserPolicy\u003e"
+    ],
+    "statements": []
+  },
+  "operator/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:SetSourceIdentity\"],\"c\":[\"ArnNotLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cControllerRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:arn:aws:iam::123456789012:root\"],\"r\":[]}"
+    ]
+  },
+  "operator_policy": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"cloudwatch:DescribeAlarms\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DescribeInstances\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:GetConsoleOutput\"],\"c\":[\"StringEquals:aws:ResourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:us-east-1:123456789012:instance/*\"]}",
+      "{\"a\":[\"ecs:DescribeServices\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecs:us-east-1:123456789012:service/runs-on-v4-test/controller\"]}",
+      "{\"a\":[\"fis:CreateExperimentTemplate\",\"fis:DeleteExperimentTemplate\",\"fis:GetExperiment\",\"fis:StartExperiment\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:fis:us-east-1:123456789012:action/aws:ec2:send-spot-instance-interruptions\",\"arn:aws:fis:us-east-1:123456789012:experiment-template/*\",\"arn:aws:fis:us-east-1:123456789012:experiment/*\"]}",
+      "{\"a\":[\"fis:ListExperimentTemplates\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=fis.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cSpotInterruptionRole\\u003e\"]}",
+      "{\"a\":[\"lambda:InvokeFunction\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cResolverFunction\\u003e\"]}",
+      "{\"a\":[\"logs:DescribeLogStreams\",\"logs:FilterLogEvents\",\"logs:GetLogEvents\",\"logs:StartLiveTail\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/*\",\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/*:log-stream:*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/transfer/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/hosts/*/host.json\",\"\\u003cBucket\\u003e/hosts/status.json\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/*\"]}",
+      "{\"a\":[\"s3:ListBucket\"],\"c\":[\"StringLike:s3:prefix=config/*|logs/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/config/stack.yml\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/hosts/*/control.json\",\"\\u003cBucket\\u003e/hosts/*/csr.pem\",\"\\u003cBucket\\u003e/hosts/*/enrollment.json\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/microvm/sources/*\"]}",
+      "{\"a\":[\"ssm:DeleteParameter\",\"ssm:PutParameter\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/v4/test/*\"]}",
+      "{\"a\":[\"ssm:DescribeInstanceInformation\",\"ssm:GetCommandInvocation\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ssm:DescribeParameters\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ssm:GetParameter\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/runs-on-v4-test/cli\"]}",
+      "{\"a\":[\"ssm:ResumeSession\",\"ssm:TerminateSession\"],\"c\":[\"StringLike:ssm:resourceTag/aws:ssmmessages:session-id=${aws:userid}*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:session/*\"]}",
+      "{\"a\":[\"ssm:SendCommand\",\"ssm:StartSession\"],\"c\":[\"BoolIfExists:ssm:SessionDocumentAccessCheck=true\",\"StringEquals:ssm:resourceTag/runs-on-stack-name=runs-on-v4-test\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:us-east-1:123456789012:instance/*\"]}",
+      "{\"a\":[\"ssm:SendCommand\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1::document/AWS-RunPowerShellScript\",\"arn:aws:ssm:us-east-1::document/AWS-RunShellScript\"]}",
+      "{\"a\":[\"ssm:StartSession\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:document/SSM-SessionManagerRunShell\",\"arn:aws:ssm:us-east-1::document/AWS-StartInteractiveCommand\",\"arn:aws:ssm:us-east-1::document/AWS-StartPortForwardingSession\"]}"
+    ]
+  },
+  "queue_agent_events": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:AddPermission\",\"sqs:DeleteQueue\",\"sqs:RemovePermission\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}"
+    ]
+  },
+  "queue_agent_events_dlq": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:DeleteQueue\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cAgentEventsDLQ\\u003e\"]}"
+    ]
+  },
+  "queue_ec2_events": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:AddPermission\",\"sqs:DeleteQueue\",\"sqs:RemovePermission\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cEC2EventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cEC2EventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnEquals:aws:SourceArn=\\u003cEC2EventsRule\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:events.amazonaws.com\"],\"r\":[\"\\u003cEC2EventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnNotEquals:aws:SourceArn=\\u003cEC2EventsRule\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cEC2EventsQueue\\u003e\"]}"
+    ]
+  },
+  "queue_ec2_events_dlq": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:DeleteQueue\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cEC2EventsDLQ\\u003e\"]}"
+    ]
+  },
+  "queue_host_events": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:AddPermission\",\"sqs:DeleteQueue\",\"sqs:RemovePermission\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnEquals:aws:SourceArn=\\u003cHostRequestsRule\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:events.amazonaws.com\"],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cHostRole\\u003e\",\"ArnNotEqualsIfExists:aws:SourceArn=\\u003cHostRequestsRule\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cHostEventsQueue\\u003e\"]}"
+    ]
+  },
+  "queue_sandbox_requests": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:AddPermission\",\"sqs:DeleteQueue\",\"sqs:RemovePermission\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cSandboxRequestsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cSandboxRequestsQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cSandboxApiFunctionRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cSandboxRequestsQueue\\u003e\"]}"
+    ]
+  },
+  "queue_sandbox_requests_dlq": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:DeleteQueue\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cSandboxRequestsDLQ\\u003e\"]}"
+    ]
+  },
+  "queue_webhooks": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:AddPermission\",\"sqs:DeleteQueue\",\"sqs:RemovePermission\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cWebhooksQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cControllerRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cWebhooksQueue\\u003e\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"ArnNotEquals:aws:PrincipalArn=\\u003cWebhookFunctionRole\\u003e\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cWebhooksQueue\\u003e\"]}"
+    ]
+  },
+  "queue_webhooks_dlq": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sqs:ChangeMessageVisibility\",\"sqs:DeleteMessage\",\"sqs:DeleteQueue\",\"sqs:PurgeQueue\",\"sqs:ReceiveMessage\",\"sqs:SetQueueAttributes\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"\\u003cWebhooksDLQ\\u003e\"]}"
+    ]
+  },
+  "resolver": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": [
+      "{\"a\":[\"dynamodb:GetItem\"],\"c\":[\"ForAllValues:StringLike:dynamodb:LeadingKeys=CS#*|CTL#fleets|CTL#waiting|J#*|R#*|SB#*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e\"]}",
+      "{\"a\":[\"dynamodb:Query\"],\"c\":[\"ForAllValues:StringLike:dynamodb:LeadingKeys=1?|?\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e/index/live\"]}"
+    ]
+  },
+  "resolver/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "runner_base": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringEqualsIgnoreCase:aws:TagKeys=runs-on-group|runs-on-idle|runs-on-isolated|runs-on-launch-token|runs-on-role-id|runs-on-sandbox|runs-on-stack-name|runs-on-stickydisk-unmounted-at\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:CreateTags\",\"ec2:DeleteTags\"],\"c\":[\"ForAnyValue:StringLike:aws:TagKeys=runs-on-*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ec2:DeleteTags\"],\"c\":[\"Null:aws:TagKeys=true\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:BatchGetImage\",\"ecr:BatchImportUpstreamImage\",\"ecr:CreateRepository\",\"ecr:GetDownloadUrlForLayer\"],\"c\":[\"StringEquals:aws:RequestedRegion=us-east-1\",\"StringEquals:aws:ResourceAccount=123456789012\",\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecr:*:*:repository/docker-hub/*\"]}",
+      "{\"a\":[\"ecr:BatchCheckLayerAvailability\",\"ecr:BatchGetImage\",\"ecr:CompleteLayerUpload\",\"ecr:GetDownloadUrlForLayer\",\"ecr:InitiateLayerUpload\",\"ecr:PutImage\",\"ecr:UploadLayerPart\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cEcrCache\\u003e\"]}",
+      "{\"a\":[\"ecr:GetAuthorizationToken\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"elasticfilesystem:ClientMount\",\"elasticfilesystem:ClientRootAccess\",\"elasticfilesystem:ClientWrite\"],\"c\":[\"StringEquals:elasticfilesystem:AccessPointArn=\\u003cEfsGitHubAccessPoint\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"elasticfilesystem:DescribeMountTargets\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"lambda:InvokeFunction\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:lambda:us-east-1:123456789012:function:runs-on-v4-test-cache-broker\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes:log-stream:*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:DeleteObject\",\"s3:DeleteObjectVersion\",\"s3:GetObject\",\"s3:GetObjectVersion\",\"s3:PutObject\"],\"c\":[],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/cache/git/v1/*\",\"\\u003cCacheBucket\\u003e/cache/v1/*\"]}",
+      "{\"a\":[\"s3:AbortMultipartUpload\",\"s3:DeleteObject\",\"s3:GetObject\",\"s3:ListMultipartUploadParts\",\"s3:PutObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e/cache/actions/*\",\"\\u003cCacheBucket\\u003e/cache/pkg/*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/sb/${aws:userid}/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/bin/*\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketMultipartUploads\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\",\"StringLike:s3:prefix=cache/actions/*|cache/pkg/*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cCacheBucket\\u003e\"]}",
+      "{\"a\":[\"s3:PutObject\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/${aws:userid}/*\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[\"StringEquals:aws:ec2InstanceSourceVPC=\\u003cVpc\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAgentEventsQueue\\u003e\"]}",
+      "{\"a\":[],\"c\":[\"StringNotEquals:elasticfilesystem:AccessPointArn=\\u003cEfsGitHubAccessPoint\\u003e\"],\"e\":\"Deny\",\"na\":[\"elasticfilesystem:DescribeMountTargets\"],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}"
+    ]
+  },
+  "sandbox_api": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": [
+      "{\"a\":[\"dynamodb:BatchGetItem\",\"dynamodb:GetItem\"],\"c\":[\"ForAllValues:StringLike:dynamodb:LeadingKeys=CTL#fleets|CTL#waiting|I#*|IS#*|R#*|SB#*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e\"]}",
+      "{\"a\":[\"dynamodb:DeleteItem\",\"dynamodb:PutItem\"],\"c\":[\"ForAllValues:StringLike:dynamodb:LeadingKeys=I#*|R#*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e\"]}",
+      "{\"a\":[\"dynamodb:Query\"],\"c\":[\"ForAllValues:StringLike:dynamodb:LeadingKeys=I1?|I?|R1?|R?\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e/index/live\"]}",
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cSandboxRequestsQueue\\u003e\"]}",
+      "{\"a\":[\"ssm:GetParameter\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/runs-on-v4-test/cli\"]}"
+    ]
+  },
+  "sandbox_api/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "sandbox_api_user": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"lambda:InvokeFunction\"],\"c\":[\"Bool:lambda:InvokedViaFunctionUrl=true\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cSandboxApiFunction\\u003e\"]}",
+      "{\"a\":[\"lambda:InvokeFunctionUrl\"],\"c\":[\"StringEquals:lambda:FunctionUrlAuthType=AWS_IAM\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cSandboxApiFunction\\u003e\"]}",
+      "{\"a\":[\"logs:DescribeLogStreams\",\"logs:FilterLogEvents\",\"logs:GetLogEvents\",\"logs:StartLiveTail\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/api\",\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/sandboxes/api:log-stream:*\"]}",
+      "{\"a\":[\"s3:GetObject\",\"s3:PutObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/transfer/*\"]}",
+      "{\"a\":[\"s3:GetObject\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/logs/\\u003cApiSandboxHostGuestRole\\u003e:*\",\"\\u003cBucket\\u003e/logs/\\u003cApiSandboxMicrovmRole\\u003e:*\",\"\\u003cBucket\\u003e/logs/\\u003cApiSandboxRole\\u003e:*\"]}",
+      "{\"a\":[\"s3:ListBucket\"],\"c\":[\"StringLike:s3:prefix=logs/\\u003cApiSandboxHostGuestRole\\u003e:*|logs/\\u003cApiSandboxMicrovmRole\\u003e:*|logs/\\u003cApiSandboxRole\\u003e:*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e\"]}",
+      "{\"a\":[\"ssm:DescribeInstanceInformation\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ssm:GetParameter\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:parameter/runs-on/runs-on-v4-test/cli\"]}",
+      "{\"a\":[\"ssm:ResumeSession\",\"ssm:TerminateSession\"],\"c\":[\"StringLike:ssm:resourceTag/aws:ssmmessages:session-id=${aws:userid}*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:session/*\"]}",
+      "{\"a\":[\"ssm:SendCommand\",\"ssm:StartSession\"],\"c\":[\"BoolIfExists:ssm:SessionDocumentAccessCheck=true\",\"StringEquals:ssm:resourceTag/runs-on-stack-name=runs-on-v4-test\",\"StringLike:ssm:resourceTag/runs-on-group=api-*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ec2:us-east-1:123456789012:instance/*\"]}",
+      "{\"a\":[\"ssm:SendCommand\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1::document/AWS-RunPowerShellScript\",\"arn:aws:ssm:us-east-1::document/AWS-RunShellScript\"]}",
+      "{\"a\":[\"ssm:StartSession\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ssm:us-east-1:123456789012:document/SSM-SessionManagerRunShell\",\"arn:aws:ssm:us-east-1::document/AWS-StartInteractiveCommand\",\"arn:aws:ssm:us-east-1::document/AWS-StartPortForwardingSession\"]}"
+    ]
+  },
+  "sandboxes": {
+    "managed": [
+      "\u003cSandboxApiUserPolicy\u003e"
+    ],
+    "statements": []
+  },
+  "sandboxes/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\",\"sts:SetSourceIdentity\"],\"c\":[\"ArnNotLike:aws:PrincipalArn=\\u003cAgentHostGuestRole\\u003e|\\u003cAgentRole\\u003e|\\u003cApiSandboxHostGuestRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cControllerRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"AWS:arn:aws:iam::123456789012:root\"],\"r\":[]}"
+    ]
+  },
+  "setup": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": [
+      "{\"a\":[\"cloudwatch:DescribeAlarms\",\"servicequotas:GetServiceQuota\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"dynamodb:GetItem\"],\"c\":[\"ForAllValues:StringEquals:dynamodb:LeadingKeys=CTL#fleets|CTL#lease|CTL#status|CTL#waiting\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cStateTable\\u003e\"]}",
+      "{\"a\":[\"ecs:DescribeServices\",\"ecs:UpdateService\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecs:us-east-1:123456789012:service/runs-on-v4-test/controller\"]}",
+      "{\"a\":[\"elasticfilesystem:DescribeFileSystemPolicy\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:elasticfilesystem:us-east-1:123456789012:file-system/fs-0123456789abcdef0\"]}",
+      "{\"a\":[\"iam:GetRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:iam::123456789012:role/AWSServiceRoleForAutoScaling\",\"arn:aws:iam::123456789012:role/AWSServiceRoleForEC2Spot\",\"arn:aws:iam::123456789012:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling\",\"arn:aws:iam::123456789012:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot\"]}",
+      "{\"a\":[\"secretsmanager:GetSecretValue\",\"secretsmanager:PutSecretValue\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAppSecret\\u003e\"]}",
+      "{\"a\":[\"sns:ListSubscriptionsByTopic\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cAlarmTopic\\u003e\"]}"
+    ]
+  },
+  "setup/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "slack_alerts": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": []
+  },
+  "slack_alerts/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "table_state": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"dynamodb:*\"],\"c\":[\"ArnLike:aws:PrincipalArn=\\u003cAgentRole\\u003e|\\u003cApiSandboxMicrovmRole\\u003e|\\u003cApiSandboxRole\\u003e|\\u003cHostGuestRole\\u003e|\\u003cHostRole\\u003e|\\u003cMicrovmImageBuildRole\\u003e|\\u003cRunnerMicrovmRole\\u003e|\\u003cRunnerRole\\u003e|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/isolated-hosts/*|arn:aws:iam::123456789012:role/runs-on/runs-on-v4-test/r/runs-on-v4-test.us-east-1.*\"],\"e\":\"Deny\",\"na\":[],\"nr\":[],\"p\":[\"*\"],\"r\":[\"arn:aws:dynamodb:us-east-1:123456789012:table/runs-on-v4-test-state\",\"arn:aws:dynamodb:us-east-1:123456789012:table/runs-on-v4-test-state/index/*\"]}"
+    ]
+  },
+  "teardown": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"ecs:DescribeTasks\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecs:us-east-1:123456789012:task/runs-on-v4-test/*\"]}",
+      "{\"a\":[\"ecs:ListTasks\"],\"c\":[\"ArnEquals:ecs:cluster=\\u003cControllerCluster\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"*\"]}",
+      "{\"a\":[\"ecs:RunTask\"],\"c\":[\"ArnEquals:ecs:cluster=\\u003cControllerCluster\\u003e\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:ecs:us-east-1:123456789012:task-definition/runs-on-v4-test-controller:*\"]}",
+      "{\"a\":[\"iam:PassRole\"],\"c\":[\"StringEquals:iam:PassedToService=ecs-tasks.amazonaws.com\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cControllerExecutionRole\\u003e\",\"\\u003cControllerRole\\u003e\"]}",
+      "{\"a\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"arn:aws:logs:us-east-1:123456789012:log-group:/runs-on/runs-on-v4-test/teardown:*\"]}",
+      "{\"a\":[\"s3:DeleteObject\",\"s3:DeleteObjectVersion\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e/*\",\"\\u003cCacheBucket\\u003e/*\"]}",
+      "{\"a\":[\"s3:ListBucket\",\"s3:ListBucketVersions\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cBucket\\u003e\",\"\\u003cCacheBucket\\u003e\"]}"
+    ]
+  },
+  "teardown/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  },
+  "topic_alarms": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sns:Publish\"],\"c\":[\"StringEquals:aws:SourceAccount=123456789012\"],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:budgets.amazonaws.com\"],\"r\":[\"\\u003cAlarmTopic\\u003e\"]}"
+    ]
+  },
+  "webhooks": {
+    "managed": [
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    ],
+    "statements": [
+      "{\"a\":[\"sqs:SendMessage\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[],\"r\":[\"\\u003cWebhooksQueue\\u003e\"]}"
+    ]
+  },
+  "webhooks/trust": {
+    "managed": [],
+    "statements": [
+      "{\"a\":[\"sts:AssumeRole\"],\"c\":[],\"e\":\"Allow\",\"na\":[],\"nr\":[],\"p\":[\"Service:lambda.amazonaws.com\"],\"r\":[]}"
+    ]
+  }
+}
