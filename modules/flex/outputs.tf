@@ -20,7 +20,7 @@ ${var.environment != "production" ? <<-WARNING
 
       WARNING: Custom environment name detected!
       Your GitHub workflows must include 'env=${var.environment}' in the runs-on label.
-      Example: runs-on: runs-on=$family/env=${var.environment}
+      Example: runs-on: runs-on=$${{ github.run_id }}/runner=2cpu-linux-x64/env=${var.environment}
       See: https://runs-on.com/configuration/job-labels/#env
 WARNING
   : ""}

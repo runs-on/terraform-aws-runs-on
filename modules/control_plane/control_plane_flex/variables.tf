@@ -168,11 +168,14 @@ variable "runtime" {
 variable "runner" {
   description = "Flex EC2 runner settings published into stack config"
   type = object({
-    ssh_allowed              = bool
-    ebs_encryption_key_id    = string
-    max_runtime              = number
-    config_auto_extends_from = string
-    custom_tags              = list(string)
+    ssh_allowed                     = bool
+    ebs_encryption_key_id           = string
+    max_runtime                     = number
+    config_auto_extends_from        = string
+    repo_config_default_branch_only = optional(bool, false)
+    ami_label_allowed               = optional(bool, false)
+    allowed_ami_owners              = optional(list(string), ["self", "135269210855"])
+    custom_tags                     = list(string)
   })
 }
 

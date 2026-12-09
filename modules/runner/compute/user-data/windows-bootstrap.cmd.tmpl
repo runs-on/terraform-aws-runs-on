@@ -20,16 +20,22 @@ rem Downloads go to a .part file, renamed only on success: a cut transfer must n
 rem leave a file that skips the fallback or the download at the next boot.
 if not exist "%BOOTSTRAP%" (
   mkdir C:\runs-on >nul 2>&1
-  where curl.exe >nul 2>&1 && curl.exe -fsSL --retry 3 -o "%BOOTSTRAP%.part" "%BOOTSTRAP_URL%" && move /y "%BOOTSTRAP%.part" "%BOOTSTRAP%" >nul
+  where curl.exe >nul 2>&1 && curl.exe -fsSL --connect-timeout 15 --max-time 60 --retry 5 --retry-delay 2 -o "%BOOTSTRAP%.part" "%BOOTSTRAP_URL%" && move /y "%BOOTSTRAP%.part" "%BOOTSTRAP%" >nul
 )
 rem Windows Server 2016 ships no curl.exe: fall back to PowerShell with TLS 1.2, as the previous user data did.
 if not exist "%BOOTSTRAP%" (
-  powershell.exe -NoProfile -NonInteractive -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri '%BOOTSTRAP_URL%' -OutFile '%BOOTSTRAP%.part' -UseBasicParsing" && move /y "%BOOTSTRAP%.part" "%BOOTSTRAP%" >nul
+  powershell.exe -NoProfile -NonInteractive -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -TimeoutSec 60 -Uri '%BOOTSTRAP_URL%' -OutFile '%BOOTSTRAP%.part' -UseBasicParsing" && move /y "%BOOTSTRAP%.part" "%BOOTSTRAP%" >nul
+)
+if not exist "%BOOTSTRAP%" (
+  echo Failed to download bootstrap binary from %BOOTSTRAP_URL%
+  set BOOTSTRAP_EXIT=1
+  goto check_bootstrap_exit
 )
 rem Only images that still ship Defender need the exclusion, and only they pay for PowerShell here.
 sc query WinDefend >nul 2>&1 && powershell.exe -NoProfile -NonInteractive -Command "Add-MpPreference -ExclusionProcess '%BOOTSTRAP%' -ErrorAction SilentlyContinue"
 "%BOOTSTRAP%" --exec --post-exec shutdown "${AgentS3Bucket}/agent-windows-%PROCESSOR_ARCHITECTURE%.exe"
 set BOOTSTRAP_EXIT=%ERRORLEVEL%
+:check_bootstrap_exit
 if not "%BOOTSTRAP_EXIT%"=="0" (
   echo Bootstrap failed with exit code %BOOTSTRAP_EXIT%. Sleeping 60s for troubleshooting/log shipping...
   rem timeout.exe exits at once without a console stdin, which a detached EC2Launch script has none of.

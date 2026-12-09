@@ -109,11 +109,14 @@ locals {
   }
 
   flex_runner = {
-    ssh_allowed              = var.ssh_allowed
-    ebs_encryption_key_id    = var.ebs_encryption_key_id
-    max_runtime              = var.runner_max_runtime
-    config_auto_extends_from = var.runner_config_auto_extends_from
-    custom_tags              = var.runner_custom_tags
+    ssh_allowed                     = var.ssh_allowed
+    ebs_encryption_key_id           = var.ebs_encryption_key_id
+    max_runtime                     = var.runner_max_runtime
+    config_auto_extends_from        = var.runner_config_auto_extends_from
+    repo_config_default_branch_only = var.repo_config_default_branch_only
+    ami_label_allowed               = var.ami_label_allowed
+    allowed_ami_owners              = var.allowed_ami_owners
+    custom_tags                     = var.runner_custom_tags
   }
 
   flex_operations = {

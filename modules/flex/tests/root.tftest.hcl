@@ -178,6 +178,11 @@ run "baseline_identity_and_outputs" {
   }
 
   assert {
+    condition     = strcontains(output.stack.getting_started, "runs-on: runs-on=$${{ github.run_id }}/runner=2cpu-linux-x64/env=test")
+    error_message = "The example label should carry the workflow run ID, which Flex verifies."
+  }
+
+  assert {
     condition     = output.platform.optional_features.efs.enabled == false && output.platform.optional_features.ecr.enabled == false
     error_message = "baseline optional features should be disabled."
   }
@@ -380,6 +385,55 @@ run "control_plane_subnets_delay_creates_nat_wait" {
     condition     = time_sleep.wait_for_nat[0].create_duration == "60s"
     error_message = "private_mode_delay should also apply when the worker service runs in control_plane_subnet_ids."
   }
+}
+
+run "allowed_ami_owners_accepts_self_and_account_ids" {
+  command = plan
+
+  variables {
+    allowed_ami_owners = ["SELF", "135269210855"]
+  }
+
+  assert {
+    condition     = local.flex_runner.allowed_ami_owners == tolist(["SELF", "135269210855"])
+    error_message = "self, in any case, and 12-digit account IDs should be accepted and published."
+  }
+}
+
+run "allowed_ami_owners_accepts_empty_list" {
+  command = plan
+
+  variables {
+    allowed_ami_owners = []
+  }
+}
+
+run "allowed_ami_owners_accepts_lone_wildcard" {
+  command = plan
+
+  variables {
+    allowed_ami_owners = [" * "]
+  }
+}
+
+run "allowed_ami_owners_rejects_wildcard_with_other_entries" {
+  command = plan
+
+  variables {
+    allowed_ami_owners = ["*", "self"]
+  }
+
+  expect_failures = [var.allowed_ami_owners]
+}
+
+run "allowed_ami_owners_rejects_invalid_entries" {
+  command = plan
+
+  variables {
+    allowed_ami_owners = ["self", "12345"]
+  }
+
+  expect_failures = [var.allowed_ami_owners]
 }
 
 run "invalid_capacity_provider_is_rejected" {
