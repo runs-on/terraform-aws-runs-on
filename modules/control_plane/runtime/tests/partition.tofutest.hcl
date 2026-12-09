@@ -1,4 +1,11 @@
 mock_provider "aws" {
+  mock_data "aws_partition" {
+    defaults = {
+      dns_suffix = "amazonaws.eu"
+      partition  = "aws-eusc"
+    }
+  }
+
   mock_resource "aws_iam_role" {
     defaults = {
       arn = "arn:aws-eusc:iam::123456789012:role/test-stack-runtime"
@@ -9,7 +16,6 @@ mock_provider "aws" {
 variables {
   region                   = "eusc-de-east-1"
   account_id               = "123456789012"
-  partition                = "aws-eusc"
   stack_name               = "test-stack"
   cluster_name             = "test-stack-runtime"
   service_name             = "runs-on"

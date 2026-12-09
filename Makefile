@@ -14,7 +14,8 @@ TEST_PLAN_TOFU_MODULES = \
 	modules/control_plane/runtime \
 	modules/runner/compute \
 	modules/runner/extras \
-	modules/runner/network
+	modules/runner/network \
+	modules/v4
 # The live scenarios deploy real stacks; everything else in the harness module
 # (plan checks and the harness's own unit tests) runs in CI.
 TEST_LIVE_GO_PATTERN = ^(TestScenarioMatrix|TestIntegrationEndToEnd)$$
@@ -74,7 +75,7 @@ test-plan: ## Run plan-only validation tests (free, ~2min)
 # verify that every selected provider version still comes from the canonical
 # lockfile. A second read-only init would only repeat the same installation.
 # Validating here also covers modules without test files, such as ami_sync.
-test-plan-tofu:
+test-plan-tofu: ## Validate modules and run their native OpenTofu tests
 	@echo "Running OpenTofu plan tests..."
 	@tmp=$$(mktemp -d); \
 		cache_dir="$${TF_PLUGIN_CACHE_DIR:-$(TEST_PLAN_PLUGIN_CACHE_DIR)}"; \
@@ -100,7 +101,7 @@ test-plan-tofu:
 				tofu test -no-color); \
 		done
 
-test-plan-source:
+test-plan-source: ## Run Go structured plan checks and harness tests
 	@echo "Running Go structured plan checks and harness tests..."
 	@set -e; \
 		cache_dir="$${TF_PLUGIN_CACHE_DIR:-$(TEST_PLAN_PLUGIN_CACHE_DIR)}"; \

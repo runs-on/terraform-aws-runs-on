@@ -63,12 +63,12 @@ resource "aws_ecr_lifecycle_policy" "ephemeral" {
     rules = [
       {
         rulePriority = 1
-        description  = "Expire images older than ${var.cache_expiration_days} days"
+        description  = "Expire images older than 10 days"
         selection = {
           tagStatus   = "any"
           countType   = "sinceImagePushed"
           countUnit   = "days"
-          countNumber = var.cache_expiration_days
+          countNumber = 10
         }
         action = {
           type = "expire"

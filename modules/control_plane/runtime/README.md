@@ -55,7 +55,6 @@ No modules.
 | <a name="input_log_group_name"></a> [log\_group\_name](#input\_log\_group\_name) | CloudWatch log group name | `string` | n/a | yes |
 | <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Runtime log retention in days | `number` | n/a | yes |
 | <a name="input_memory"></a> [memory](#input\_memory) | Task memory in MiB | `number` | n/a | yes |
-| <a name="input_partition"></a> [partition](#input\_partition) | AWS partition | `string` | n/a | yes |
 | <a name="input_region"></a> [region](#input\_region) | AWS region | `string` | n/a | yes |
 | <a name="input_runner_instance_role_arn"></a> [runner\_instance\_role\_arn](#input\_runner\_instance\_role\_arn) | Runner EC2 role ARN | `string` | n/a | yes |
 | <a name="input_runner_subnet_ids"></a> [runner\_subnet\_ids](#input\_runner\_subnet\_ids) | All public and private subnet IDs in which the control plane can launch runners | `list(string)` | n/a | yes |
