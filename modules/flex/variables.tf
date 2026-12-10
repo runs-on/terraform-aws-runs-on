@@ -247,14 +247,14 @@ variable "messaging_kms_key_arn" {
 variable "app_image" {
   description = "Container image for the RunsOn worker service. Published module releases inject a pinned public default during mirror publication."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.7.1@sha256:5ea59f216c4762902acd1c6ff2310fa3c4d474e34670f733949aaeafc1b97c7b"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.8.0@sha256:d9793430b3782da18f2e5fba7f353f666b363ae1083a0b2a0f501902db2e03ff"
   nullable    = false
 }
 
 variable "app_tag" {
   description = "Application version tag for RunsOn service. Published module releases inject the released default during mirror publication."
   type        = string
-  default     = "v3.7.1"
+  default     = "v3.8.0"
   nullable    = false
 }
 
@@ -399,6 +399,36 @@ variable "runner_config_auto_extends_from" {
   description = "Repository whose .github/runs-on.yml every repository config extends, replacing any _extends it declares. Set to \".\" to use each repository's own _extends"
   type        = string
   default     = ".github-private"
+}
+
+variable "repo_config_default_branch_only" {
+  description = "When true, read .github/runs-on.yml only from the repository default branch on private repositories too, instead of the commit SHA that queued the job."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "ami_label_allowed" {
+  description = "Whether workflow jobs may select an EC2 AMI directly using the ami= job label. Off by default: an image= name or an images: entry in .github/runs-on.yml can still pick a custom AMI."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "ami_label_owners" {
+  description = "AWS account IDs allowed to own AMIs selected by the ami= job label. Accepts \"self\" for the stack's own AWS account, 12-digit AWS account IDs, \"*\" to allow any owner, or [] for the default [\"self\", \"135269210855\"] (your account plus official RunsOn AMIs)."
+  type        = list(string)
+  default     = ["self", "135269210855"]
+  nullable    = false
+
+  validation {
+    condition = (
+      try(length(var.ami_label_owners) == 0, false) ||
+      try(length(var.ami_label_owners) == 1 && trimspace(var.ami_label_owners[0]) == "*", false) ||
+      try(alltrue([for owner in var.ami_label_owners : lower(trimspace(owner)) == "self" || can(regex("^[0-9]{12}$", trimspace(owner)))]), false)
+    )
+    error_message = "ami_label_owners must be empty, [\"*\"], or a list of \"self\" and 12-digit AWS account IDs."
+  }
 }
 
 variable "runner_custom_tags" {

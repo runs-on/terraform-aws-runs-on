@@ -111,6 +111,9 @@ locals {
     RunnerCustomTags                   = join(",", local.runner.custom_tags)
     RunnerMaxRuntime                   = local.runner.max_runtime
     RunnerConfigAutoExtendsFrom        = local.runner.config_auto_extends_from
+    RepoConfigDefaultBranchOnly        = local.runner.repo_config_default_branch_only ? "true" : "false"
+    AmiLabelDisabled                   = local.runner.ami_label_allowed ? "false" : "true"
+    AmiLabelOwners                     = local.runner.ami_label_owners
     WarmPoolsDisabled                  = local.operations.enable_warm_pools ? "false" : "true"
     EbsEncryptionKey                   = local.runner.ebs_encryption_key_id
     AppGithubApiStrategy               = local.github.api_strategy
