@@ -4,7 +4,7 @@ One shared, cross-region AMI syncer that multiple RunsOn products consume.
 
 RunsOn launches EC2 runners from **public** AMIs published by RunsOn's account
 (`135269210855`) to only ~11 regions. In any other region the AMI finder fails
-("no AMI found matching spec"). This module deploys a scheduled Lambda that
+("no AMI found for image ..."). This module deploys a scheduled Lambda that
 regularly copies the latest RunsOn AMIs from a source region into the deployment
 region (tagging image **and** snapshot at create time) and prunes older copies.
 
