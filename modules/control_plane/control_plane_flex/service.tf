@@ -4,12 +4,6 @@ locals {
   # Also read by the setup Lambda for its status page.
   runtime_cluster_name = var.stack_name
   runtime_service_name = "flexd"
-  # Dedicated control plane subnets win over private_mode and never get a public IP.
-  service_default_subnet_ids = local.runtime.private_mode == "false" ? var.network.public_subnet_ids : var.network.private_subnet_ids
-  service_subnet_ids         = length(local.runtime.subnet_ids) > 0 ? local.runtime.subnet_ids : local.service_default_subnet_ids
-  service_assign_public_ip   = length(local.runtime.subnet_ids) == 0 && local.runtime.private_mode == "false"
-  # Dedicated control plane security groups replace the runner groups on the service.
-  service_security_group_ids = length(local.runtime.security_group_ids) > 0 ? local.runtime.security_group_ids : var.network.security_group_ids
   flex_control_plane_extra_execution_role_statements = local.runtime.otel_exporter_headers != "" ? [
     {
       Effect = "Allow"
@@ -100,7 +94,6 @@ locals {
       Action = [
         "dynamodb:PutItem",
         "dynamodb:GetItem",
-        "dynamodb:BatchGetItem",
         "dynamodb:UpdateItem",
         "dynamodb:DeleteItem",
       ]
@@ -131,7 +124,6 @@ module "runtime" {
 
   region     = var.region
   account_id = var.account_id
-  partition  = local.partition
   stack_name = var.stack_name
 
   cluster_name                    = local.runtime_cluster_name
@@ -155,9 +147,9 @@ module "runtime" {
   desired_count                   = local.runtime.maintenance_mode ? 0 : 1
   capacity_provider               = local.runtime.capacity_provider
   force_new_deployment            = local.runtime.force_new_deployment
-  assign_public_ip                = local.service_assign_public_ip
-  security_group_ids              = local.service_security_group_ids
-  subnet_ids                      = local.service_subnet_ids
+  assign_public_ip                = local.runtime.private_mode == "false"
+  security_group_ids              = var.network.security_group_ids
+  subnet_ids                      = local.runtime.private_mode == "false" ? var.network.public_subnet_ids : var.network.private_subnet_ids
   runner_subnet_ids               = concat(var.network.public_subnet_ids, var.network.private_subnet_ids)
   tags                            = local.common_tags
   container_definitions = [
@@ -203,13 +195,6 @@ module "runtime" {
       }
     },
   ]
-
-  # flexd is a single task that consumes the webhook and events queues. With
-  # the runtime default of 0, ECS stops the old task before the new one is
-  # healthy, and queues back up for the minute or so each deploy takes. Keep the
-  # old task until its replacement is healthy; deployment_maximum_percent = 200
-  # already allows both to run during the rollover.
-  deployment_minimum_healthy_percent = 100
 
   depends_on = [
     aws_lambda_invocation.stack_config_materializer,
