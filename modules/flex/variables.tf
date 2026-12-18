@@ -247,14 +247,14 @@ variable "messaging_kms_key_arn" {
 variable "app_image" {
   description = "Container image for the RunsOn worker service. Published module releases inject a pinned public default during mirror publication."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.8.0@sha256:d9793430b3782da18f2e5fba7f353f666b363ae1083a0b2a0f501902db2e03ff"
+  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.8.1-rc.1@sha256:238745e0f25ee0c18e68a95673118bac44ec4090700e51fffc78f73bccb1fd8d"
   nullable    = false
 }
 
 variable "app_tag" {
   description = "Application version tag for RunsOn service. Published module releases inject the released default during mirror publication."
   type        = string
-  default     = "v3.8.0"
+  default     = "v3.8.1-rc.1"
   nullable    = false
 }
 
