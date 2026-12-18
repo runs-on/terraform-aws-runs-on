@@ -1,0 +1,41 @@
+<script>
+@echo off
+rem cmd.exe, not PowerShell: the first powershell.exe of a fresh
+rem instance spends 10 to 25 s loading .NET from a cold volume.
+mkdir C:\runs-on >nul 2>&1
+rem SYSTEM and Administrators only, as root owns the Linux paths.
+icacls C:\runs-on /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F >nul
+(
+  echo RUNS_ON_STACK=${Stack}
+  echo AWS_REGION=${Region}
+  echo RUNS_ON_BUCKET=${Bucket}
+  echo RUNS_ON_CACHE_BUCKET=${CacheBucket}
+  echo RUNS_ON_CACHE_BROKER=${CacheBroker}
+  echo RUNS_ON_GITHUB_URL=${GitHubUrl}
+  echo RUNS_ON_LOG_LEVEL=${LogLevel}
+  echo RUNS_ON_EVENTS_QUEUE_URL=${AgentEventsQueue}
+  echo RUNS_ON_ROLE_ID=${RoleId}
+  echo RUNS_ON_ISOLATED_ROLE_ID=${IsolatedRoleId}
+  echo RUNS_ON_AGENT_ROLE_ID=${AgentRoleId}
+  echo RUNS_ON_UNASSIGNED_CEILING=${UnassignedCeiling}
+) > C:\runs-on\sandboxd.env
+sc start docker >nul 2>&1
+rem The bootstrap reads its region from the environment, not IMDS.
+set AWS_REGION=${Region}
+rem The bootstrap runs as SYSTEM on every sandbox: pinned by hash.
+set BOOTSTRAP=C:\runs-on\bootstrap-${BootstrapTag}.exe
+if not exist "%BOOTSTRAP%" (
+  curl.exe -fsSL --connect-timeout 3 --max-time 30 --retry 5 -o "%BOOTSTRAP%.tmp" "https://github.com/runs-on/bootstrap/releases/download/${BootstrapTag}/bootstrap-${BootstrapTag}-windows-AMD64.exe" || goto end
+  certutil -hashfile "%BOOTSTRAP%.tmp" SHA256 | findstr /i /x /l /c:"${BootstrapSha256Windows}" >nul || goto end
+  move /y "%BOOTSTRAP%.tmp" "%BOOTSTRAP%" >nul
+)
+rem Images that still ship Defender scan every file the agent writes.
+sc query WinDefend >nul 2>&1 && powershell.exe -NoProfile -NonInteractive -Command "Add-MpPreference -ExclusionProcess '%BOOTSTRAP%' -ErrorAction SilentlyContinue"
+rem sandboxd powers off on its own; this covers a failed download.
+"%BOOTSTRAP%" --exec "s3://${Bucket}/bin/sandboxd-windows-AMD64.exe" >> C:\runs-on\output.log 2>&1
+:end
+echo THE END
+shutdown /s /t 0 /f
+</script>
+<detach>true</detach>
+<persist>true</persist>

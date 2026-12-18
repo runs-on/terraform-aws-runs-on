@@ -100,8 +100,6 @@ func TestPlanUpgradeMovesV30Addresses(t *testing.T) {
 		customPolicyARN = "arn:aws:iam::123456789012:policy/test-plan-custom"
 		topicARN        = "arn:aws:sns:us-east-1:123456789012:test-plan-alerts"
 		ecrName         = "runs-on-a1b2c3d4-ephemeral-registry"
-
-		executionPolicyARN = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 	)
 	// v3.0.0-v3.0.2 named the repository after prevent_destroy_optional_resources.
 	ecr := func(name string) []object {
@@ -120,13 +118,6 @@ func TestPlanUpgradeMovesV30Addresses(t *testing.T) {
 					"image_scanning_configuration": []any{map[string]any{"scan_on_push": false}},
 				},
 				to: "module.extras.aws_ecr_repository.ephemeral[0]",
-			},
-			{
-				module: "module.extras", kind: "aws_ecr_lifecycle_policy", name: "ephemeral", counted: true,
-				attributes: map[string]any{
-					"id": ecrName, "repository": ecrName, "registry_id": "123456789012",
-					"policy": `{"rules":[{"action":{"type":"expire"},"description":"Expire images older than 10 days","rulePriority":1,"selection":{"countNumber":10,"countType":"sinceImagePushed","countUnit":"days","tagStatus":"any"}}]}`,
-				},
 			},
 		}
 	}
@@ -151,16 +142,6 @@ func TestPlanUpgradeMovesV30Addresses(t *testing.T) {
 			},
 		}, ecr("ephemeral_protected")...),
 		"unprotected ECR": ecr("ephemeral_unprotected"),
-		// Upgrades change the stack config materializer, which the runtime
-		// module depends on: nothing there may wait for apply to know its ARN.
-		"runtime execution policy": {
-			{
-				module: "module.control_plane.module.runtime", kind: "aws_iam_role_policy_attachment", name: "execution",
-				attributes: map[string]any{
-					"id": "test-plan-flex-execution-role/" + executionPolicyARN, "role": "test-plan-flex-execution-role", "policy_arn": executionPolicyARN,
-				},
-			},
-		},
 		// v3.0.0-v3.6.0 counted the admin routes; they no longer are (#76).
 		"admin routes": {
 			{

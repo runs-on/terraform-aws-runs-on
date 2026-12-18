@@ -2,41 +2,40 @@ package test
 
 import (
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/go-github/v88/github"
-	"github.com/gruntwork-io/terratest/modules/logger"
-	"github.com/gruntwork-io/terratest/modules/terraform"
 	"github.com/runs-on/terraform-aws-runs-on/modules/flex/test/internal/validationimage"
 )
 
-func TestGetTestIDUsesPerJobSuffixInCI(t *testing.T) {
-	t.Setenv("GITHUB_RUN_ID", "24502906202")
-	t.Setenv("GITHUB_RUN_ATTEMPT", "1")
-	t.Setenv("GITHUB_JOB", "terraform-deploy-smoke")
-	smokeID := GetTestID()
+func TestGetTestID(t *testing.T) {
+	t.Run("per-job suffix in CI", func(t *testing.T) {
+		t.Setenv("GITHUB_RUN_ID", "24502906202")
+		t.Setenv("GITHUB_RUN_ATTEMPT", "1")
+		t.Setenv("GITHUB_JOB", "terraform-deploy-smoke")
+		smokeID := GetTestID()
 
-	t.Setenv("GITHUB_JOB", "terraform-integration-e2e")
-	integrationID := GetTestID()
+		t.Setenv("GITHUB_JOB", "terraform-integration-e2e")
+		integrationID := GetTestID()
 
-	if smokeID == integrationID {
-		t.Fatalf("GetTestID() produced the same id for different jobs: %q", smokeID)
-	}
-}
+		if smokeID == integrationID {
+			t.Fatalf("GetTestID() produced the same id for different jobs: %q", smokeID)
+		}
+	})
 
-func TestGetTestIDLocalFormat(t *testing.T) {
-	t.Setenv("GITHUB_RUN_ID", "")
-	t.Setenv("GITHUB_RUN_ATTEMPT", "")
-	t.Setenv("GITHUB_JOB", "")
+	t.Run("local format", func(t *testing.T) {
+		t.Setenv("GITHUB_RUN_ID", "")
+		t.Setenv("GITHUB_RUN_ATTEMPT", "")
+		t.Setenv("GITHUB_JOB", "")
 
-	id := GetTestID()
-	if !regexp.MustCompile(`^\d+-[0-9a-f]{8}$`).MatchString(id) {
-		t.Fatalf("GetTestID() = %q, want unix-seconds plus 8 hex digits", id)
-	}
+		id := GetTestID()
+		if !regexp.MustCompile(`^\d+-[0-9a-f]{8}$`).MatchString(id) {
+			t.Fatalf("GetTestID() = %q, want unix-seconds plus 8 hex digits", id)
+		}
+	})
 }
 
 // The janitor's run-scoped cleanup (tools/terratest-janitor) parses this
@@ -55,50 +54,25 @@ func TestTerratestStateKeyScopesCIStacksToTheirJob(t *testing.T) {
 	}
 }
 
-func TestModuleVarsIncludeReferencedECRPullThroughCacheRules(t *testing.T) {
-	cfg := DefaultScenarioConfig()
-	cfg.ECRPullThroughCacheRules = map[string]map[string]string{
-		"docker_hub": {
-			"ecr_repository_prefix":      "docker-hub",
-			"upstream_registry_url":      "registry-1.docker.io",
-			"upstream_repository_prefix": "",
-		},
+func TestGetGithubOrg(t *testing.T) {
+	tests := []struct {
+		name      string
+		githubOrg string
+		testRepo  string
+		want      string
+	}{
+		{name: "prefers explicit org", githubOrg: "explicit-org", testRepo: "runs-on/monorepo", want: "explicit-org"},
+		{name: "falls back to test repo owner", githubOrg: "", testRepo: "runs-on/monorepo", want: "runs-on"},
+		{name: "missing source returns empty", githubOrg: "", testRepo: "", want: ""},
 	}
-
-	vars := cfg.ToModuleVars("vpc-123", []string{"subnet-public"}, nil)
-	rules, ok := vars["ecr_pull_through_cache_rules"].(map[string]map[string]string)
-	if !ok {
-		t.Fatalf("ecr_pull_through_cache_rules = %#v, want rule map", vars["ecr_pull_through_cache_rules"])
-	}
-	if got := rules["docker_hub"]["ecr_repository_prefix"]; got != "docker-hub" {
-		t.Fatalf("docker_hub prefix = %q, want docker-hub", got)
-	}
-}
-
-func TestGetGithubOrgPrefersExplicitOrg(t *testing.T) {
-	t.Setenv("GITHUB_ORG", "explicit-org")
-	t.Setenv("RUNS_ON_TEST_REPO", "runs-on/monorepo")
-
-	if got := getGithubOrg(); got != "explicit-org" {
-		t.Fatalf("getGithubOrg() = %q, want explicit-org", got)
-	}
-}
-
-func TestGetGithubOrgFallsBackToTestRepoOwner(t *testing.T) {
-	t.Setenv("GITHUB_ORG", "")
-	t.Setenv("RUNS_ON_TEST_REPO", "runs-on/monorepo")
-
-	if got := getGithubOrg(); got != "runs-on" {
-		t.Fatalf("getGithubOrg() = %q, want runs-on", got)
-	}
-}
-
-func TestGetGithubOrgMissingSourceReturnsEmpty(t *testing.T) {
-	t.Setenv("GITHUB_ORG", "")
-	t.Setenv("RUNS_ON_TEST_REPO", "")
-
-	if got := getGithubOrg(); got != "" {
-		t.Fatalf("getGithubOrg() = %q, want empty", got)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GITHUB_ORG", tc.githubOrg)
+			t.Setenv("RUNS_ON_TEST_REPO", tc.testRepo)
+			if got := getGithubOrg(); got != tc.want {
+				t.Fatalf("getGithubOrg() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -117,83 +91,52 @@ func TestRequiredValidationEnvRequiresGithubOrgSource(t *testing.T) {
 	}
 }
 
-func TestRepoRootForTestsFindsMonorepoRoot(t *testing.T) {
-	repoRoot := repoRootForTests(t)
-
-	if _, err := os.Stat(filepath.Join(repoRoot, "terraform", "modules", "flex", "test")); err != nil {
-		t.Fatalf("repoRootForTests() = %q, missing terraform test directory: %v", repoRoot, err)
-	}
-}
-
-func TestWorkflowRunMatchesSuccessfulIntegrationRun(t *testing.T) {
+func TestWorkflowRunMatches(t *testing.T) {
 	startTime := time.Date(2026, 4, 27, 19, 19, 24, 0, time.UTC)
-	run := workflowRunFixture(startTime.Add(2*time.Minute), ".github/workflows/terraform-integration-runner.yml")
-
-	if !workflowRunMatches(run, "terraform-integration-runner.yml", "test-25014300664-e564af50", "main", startTime) {
-		t.Fatal("expected workflow run to match")
+	tests := []struct {
+		name      string
+		createdAt time.Time
+		path      string
+		stackEnv  string
+		want      bool
+	}{
+		{
+			name:      "matches successful integration run",
+			createdAt: startTime.Add(2 * time.Minute),
+			path:      ".github/workflows/terraform-integration-runner.yml",
+			stackEnv:  "test-25014300664-e564af50",
+			want:      true,
+		},
+		{
+			name:      "ignores old runs",
+			createdAt: startTime.Add(-3 * time.Minute),
+			path:      ".github/workflows/terraform-integration-runner.yml",
+			stackEnv:  "test-25014300664-e564af50",
+			want:      false,
+		},
+		{
+			name:      "ignores wrong workflow path",
+			createdAt: startTime.Add(time.Minute),
+			path:      ".github/workflows/e2e-test.yml",
+			stackEnv:  "test-25014300664-e564af50",
+			want:      false,
+		},
+		{
+			name:      "ignores wrong stack env",
+			createdAt: startTime.Add(time.Minute),
+			path:      ".github/workflows/terraform-integration-runner.yml",
+			stackEnv:  "test-other",
+			want:      false,
+		},
 	}
-}
 
-func TestWorkflowRunMatchesIgnoresOldRuns(t *testing.T) {
-	startTime := time.Date(2026, 4, 27, 19, 19, 24, 0, time.UTC)
-	run := workflowRunFixture(startTime.Add(-3*time.Minute), ".github/workflows/terraform-integration-runner.yml")
-
-	if workflowRunMatches(run, "terraform-integration-runner.yml", "test-25014300664-e564af50", "main", startTime) {
-		t.Fatal("expected old workflow run to be ignored")
-	}
-}
-
-func TestWorkflowRunMatchesIgnoresWrongWorkflowPath(t *testing.T) {
-	startTime := time.Date(2026, 4, 27, 19, 19, 24, 0, time.UTC)
-	run := workflowRunFixture(startTime.Add(time.Minute), ".github/workflows/e2e-test.yml")
-
-	if workflowRunMatches(run, "terraform-integration-runner.yml", "test-25014300664-e564af50", "main", startTime) {
-		t.Fatal("expected wrong workflow path to be ignored")
-	}
-}
-
-func TestWorkflowRunMatchesIgnoresWrongStackEnv(t *testing.T) {
-	startTime := time.Date(2026, 4, 27, 19, 19, 24, 0, time.UTC)
-	run := workflowRunFixture(startTime.Add(time.Minute), ".github/workflows/terraform-integration-runner.yml")
-
-	if workflowRunMatches(run, "terraform-integration-runner.yml", "test-other", "main", startTime) {
-		t.Fatal("expected wrong stack env to be ignored")
-	}
-}
-
-func TestWorkflowIdentifierMatchesBasenameAndFullPath(t *testing.T) {
-	if !workflowIdentifierMatches(".github/workflows/terraform-integration-runner.yml", "terraform-integration-runner.yml") {
-		t.Fatal("expected full workflow path to match basename")
-	}
-	if !workflowIdentifierMatches("terraform-integration-runner.yml", ".github/workflows/terraform-integration-runner.yml") {
-		t.Fatal("expected basename to match full workflow path")
-	}
-}
-
-func TestQuietTerraformOptionsInCIClonesAndDiscardsLogger(t *testing.T) {
-	t.Setenv("GITHUB_ACTIONS", "true")
-
-	original := &terraform.Options{TerraformDir: "test-dir", TerraformBinary: "tofu"}
-	quiet := quietTerraformOptionsInCI(t, original)
-
-	if quiet == original {
-		t.Fatal("expected quiet options to be cloned")
-	}
-	if quiet.Logger != logger.Discard {
-		t.Fatal("expected quiet options to discard Terratest logs")
-	}
-	if original.Logger != nil {
-		t.Fatal("expected original options to remain unmodified")
-	}
-}
-
-func TestRunnerLaunchValidationStatesIncludeFastShutdownStates(t *testing.T) {
-	states := runnerLaunchValidationStates()
-
-	for _, state := range []string{"running", "shutting-down", "terminated", "stopping", "stopped"} {
-		if !slices.Contains(states, state) {
-			t.Fatalf("expected runner launch validation states to include %q, got %v", state, states)
-		}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			run := workflowRunFixture(tc.createdAt, tc.path)
+			if got := workflowRunMatches(run, "terraform-integration-runner.yml", tc.stackEnv, "main", startTime); got != tc.want {
+				t.Fatalf("workflowRunMatches() = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 

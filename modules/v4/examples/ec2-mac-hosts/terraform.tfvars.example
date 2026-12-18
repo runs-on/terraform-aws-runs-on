@@ -1,0 +1,10 @@
+aws_region  = "us-east-1"
+stack_name  = "runs-on-v4"
+bucket_name = "runs-on-v4-bucket-abc123" # the stack's BucketName output
+subnet_id   = "subnet-0123456789abcdef0"
+
+guest_image = "ghcr.io/cirruslabs/macos-tahoe-xcode:27.2"
+
+hosts = {
+  "mac-1" = { group = "xcode" }
+}
