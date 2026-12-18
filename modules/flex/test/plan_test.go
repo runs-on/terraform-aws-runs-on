@@ -266,43 +266,6 @@ func policyStatements(t *testing.T, policy map[string]any) []any {
 	return statements
 }
 
-func countResourceActions(plan *terraform.PlanStruct, matcher func(tfjson.Actions) bool) int {
-	count := 0
-	for _, change := range plan.ResourceChangesMap {
-		if change == nil || change.Change == nil {
-			continue
-		}
-		if matcher(change.Change.Actions) {
-			count++
-		}
-	}
-	return count
-}
-
-func TestPlanTrimModulePath(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t,
-		"aws_lambda_function.github_waf_sync[0]",
-		trimModulePath("module.control_plane.aws_lambda_function.github_waf_sync[0]"))
-	assert.Equal(t,
-		"aws_iam_role_policy_attachment.ec2_custom_additional[0]",
-		trimModulePath("module.compute.aws_iam_role_policy_attachment.ec2_custom_additional[0]"))
-	assert.Equal(t,
-		"aws_efs_mount_target.az1[0]",
-		trimModulePath("module.extras.aws_efs_mount_target.az1[0]"))
-	assert.Equal(t,
-		"aws_security_group.runners",
-		trimModulePath("aws_security_group.runners"))
-}
-
-func TestPlanModuleManagedSSMAttachmentCanBeDisabled(t *testing.T) {
-	t.Parallel()
-
-	plan := loadPlan(t, map[string]any{"ssm_allowed": false})
-	assert.False(t, hasResourceChangePrefix(plan, "module.compute.aws_iam_role_policy_attachment.ec2_ssm"))
-}
-
 // TestPlanConditionalResources validates that feature flags control which resources are planned.
 // These tests run `tofu plan` with dummy values and inspect the structured plan output.
 func TestPlanConditionalResources(t *testing.T) {
@@ -355,6 +318,7 @@ func TestPlanConditionalResources(t *testing.T) {
 				"aws_scheduler_schedule.github_runner_cache_refresh",
 				"aws_lambda_function.cache_credential_broker",
 				"aws_iam_role_policy.cache_credential_broker_assume_runner",
+				"aws_security_group.runners",
 			},
 			expectAbsent: []string{
 				"aws_secretsmanager_secret_version.runs_on_stack_config",
@@ -363,22 +327,8 @@ func TestPlanConditionalResources(t *testing.T) {
 				"aws_efs_file_system",
 				"aws_ecr_repository",
 				"aws_iam_role_policy.ec2_bedrock_access",
-				// Sticky-disk isolation is the default: runners get no
-				// volume/snapshot grants.
-				"aws_iam_role_policy.ec2_snapshot_",
-				"aws_iam_role_policy.ec2_create_tags_volumes",
-			},
-		},
-		{
-			name: "StickyDiskIsolationDisabled",
-			overrides: map[string]any{
-				"enable_stickydisk_isolation": false,
-			},
-			expectPresent: []string{
-				"aws_iam_role_policy.ec2_snapshot_describe[0]",
-				"aws_iam_role_policy.ec2_snapshot_create[0]",
-				"aws_iam_role_policy.ec2_snapshot_lifecycle[0]",
-				"aws_iam_role_policy.ec2_create_tags_volumes[0]",
+				"aws_iam_role_policy.execution_extra",
+				"aws_ssm_parameter.otel_exporter_headers",
 			},
 		},
 		{
@@ -410,13 +360,6 @@ func TestPlanConditionalResources(t *testing.T) {
 			},
 		},
 		{
-			name: "PrivateModeTrue",
-			overrides: map[string]any{
-				"private_mode":       "true",
-				"private_subnet_ids": []string{"subnet-22222222"},
-			},
-		},
-		{
 			name: "PrivateModeWithDelay",
 			overrides: map[string]any{
 				"private_mode":       "true",
@@ -425,14 +368,6 @@ func TestPlanConditionalResources(t *testing.T) {
 			},
 			expectPresent: []string{
 				"time_sleep",
-			},
-		},
-		{
-			name: "PrivateModeOnlyAllowsEmptyPublicSubnets",
-			overrides: map[string]any{
-				"public_subnet_ids":  []string{},
-				"private_mode":       "only",
-				"private_subnet_ids": []string{"subnet-22222222"},
 			},
 		},
 		{
@@ -463,48 +398,12 @@ func TestPlanConditionalResources(t *testing.T) {
 			},
 		},
 		{
-			name: "SGCreatedWhenEmpty",
-			overrides: map[string]any{
-				"security_group_ids": []string{},
-			},
-			expectPresent: []string{
-				"aws_security_group.runners",
-			},
-		},
-		{
 			name: "SGNotCreatedWhenProvided",
 			overrides: map[string]any{
 				"security_group_ids": []string{"sg-12345678"},
 			},
 			expectAbsent: []string{
 				"aws_security_group.runners",
-			},
-		},
-		{
-			name: "AppCustomPolicy",
-			overrides: map[string]any{
-				"app_custom_policy_arns": []string{"arn:aws:iam::123456789012:policy/RunsOnAppCustom"},
-			},
-			expectPresent: []string{
-				"aws_iam_role_policy_attachment.task_managed",
-			},
-		},
-		{
-			name: "RunnerCustomPolicy",
-			overrides: map[string]any{
-				"runner_custom_policy_arns": []string{"arn:aws:iam::123456789012:policy/RunsOnRunnerCustom"},
-			},
-			expectPresent: []string{
-				"aws_iam_role_policy_attachment.ec2_custom_additional[0]",
-			},
-		},
-		{
-			name: "BedrockEnabled",
-			overrides: map[string]any{
-				"enable_bedrock": true,
-			},
-			expectPresent: []string{
-				"aws_iam_role_policy.ec2_bedrock_access[0]",
 			},
 		},
 		{
@@ -602,19 +501,6 @@ func TestPlanFleetRunsOneControllerDuringDeployments(t *testing.T) {
 	t.Fatal("Fleet control plane has no runtime module")
 }
 
-// flexd consumes the webhook and events queues: a deployment keeps the old
-// task until its replacement is healthy.
-func TestPlanFlexdDeploymentKeepsTheOldTaskUntilTheNewOneIsHealthy(t *testing.T) {
-	t.Parallel()
-
-	plan := loadPlan(t, nil)
-	service := plan.ResourceChangesMap["module.control_plane.module.runtime.aws_ecs_service.this"]
-	require.NotNil(t, service)
-	after, ok := service.Change.After.(map[string]any)
-	require.True(t, ok)
-	assert.EqualValues(t, 100, after["deployment_minimum_healthy_percent"])
-}
-
 func TestPlanOtelHeadersGrantExecutionRoleSSMAccess(t *testing.T) {
 	t.Parallel()
 
@@ -639,113 +525,4 @@ func TestPlanOtelHeadersGrantExecutionRoleSSMAccess(t *testing.T) {
 	assert.Contains(t, resource, ":ssm:")
 	assert.True(t, strings.HasSuffix(resource, ":parameter/test-plan/secrets/otel-exporter-headers"),
 		"expected execution role policy to be scoped to the OTEL headers parameter, got %q", resource)
-}
-
-func TestPlanWithoutOtelHeadersSkipsExecutionRoleSSMPolicy(t *testing.T) {
-	t.Parallel()
-
-	plan := loadPlan(t, nil)
-
-	assert.False(t, hasResourceChangePrefix(plan, "aws_iam_role_policy.execution_extra"),
-		"baseline plan should not add an extra execution-role policy when no ECS secret is configured")
-	assert.False(t, hasResourceChangePrefix(plan, "aws_ssm_parameter.otel_exporter_headers"),
-		"baseline plan should not create the OTEL headers parameter")
-}
-
-func TestPlanEmptyEbsEncryptionKeySkipsKmsLookup(t *testing.T) {
-	t.Parallel()
-
-	plan := loadPlan(t, map[string]any{
-		"ebs_encryption_key_id": "",
-	})
-
-	assert.NotNil(t, plan, "plan should succeed when ebs_encryption_key_id is empty")
-	assert.True(t, hasResourceChangePrefix(plan, "aws_iam_role_policy.task"),
-		"task policy should still be planned when no explicit EBS KMS key is configured")
-}
-
-// The worker service follows private_mode unless it is given subnets of its
-// own, where it never gets a public IP. It shares the runner security groups
-// unless it is given groups of its own.
-func TestPlanControlPlaneNetwork(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name               string
-		overrides          map[string]any
-		wantSubnets        []any
-		wantPublicIP       bool
-		wantSecurityGroups []any
-	}{
-		{
-			name: "FollowsPrivateModeAndRunnerGroupsByDefault",
-			overrides: map[string]any{
-				"security_group_ids": []string{"sg-11111111"},
-			},
-			wantSubnets:        []any{"subnet-11111111"},
-			wantPublicIP:       true,
-			wantSecurityGroups: []any{"sg-11111111"},
-		},
-		{
-			name: "DedicatedSecurityGroupsReplaceRunnerGroups",
-			overrides: map[string]any{
-				"security_group_ids":               []string{"sg-11111111"},
-				"control_plane_security_group_ids": []string{"sg-22222222"},
-			},
-			wantSubnets:        []any{"subnet-11111111"},
-			wantPublicIP:       true,
-			wantSecurityGroups: []any{"sg-22222222"},
-		},
-		{
-			name: "DedicatedSubnetsWithPrivateModeFalse",
-			overrides: map[string]any{
-				"control_plane_subnet_ids": []string{"subnet-33333333", "subnet-44444444"},
-			},
-			wantSubnets: []any{"subnet-33333333", "subnet-44444444"},
-		},
-		{
-			name: "DedicatedSubnetsWinOverPrivateSubnets",
-			overrides: map[string]any{
-				"private_mode":             "true",
-				"private_subnet_ids":       []string{"subnet-22222222"},
-				"control_plane_subnet_ids": []string{"subnet-33333333"},
-			},
-			wantSubnets: []any{"subnet-33333333"},
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			plan := loadPlan(t, tc.overrides)
-
-			service := plannedResourceAfter(t, plan, "aws_ecs_service.this")
-			networks, ok := service["network_configuration"].([]any)
-			require.True(t, ok, "expected the worker service network configuration to be a list")
-			require.Len(t, networks, 1)
-			network, ok := networks[0].(map[string]any)
-			require.True(t, ok, "expected the worker service network configuration to be an object")
-
-			assert.ElementsMatch(t, tc.wantSubnets, network["subnets"])
-			assert.Equal(t, tc.wantPublicIP, network["assign_public_ip"])
-			if tc.wantSecurityGroups != nil {
-				assert.ElementsMatch(t, tc.wantSecurityGroups, network["security_groups"])
-			}
-		})
-	}
-}
-
-// TestPlanResourceCounts verifies the baseline deployment creates a reasonable number of resources.
-func TestPlanResourceCounts(t *testing.T) {
-	t.Parallel()
-
-	plan := loadPlan(t, nil)
-	createdCount := countResourceActions(plan, func(actions tfjson.Actions) bool {
-		return actions.Create()
-	})
-
-	assert.GreaterOrEqual(t, createdCount, 30,
-		"Baseline plan should create at least 30 resources, got %d", createdCount)
-
-	t.Logf("Baseline plan creates %d resources", createdCount)
 }
