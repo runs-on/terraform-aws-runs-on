@@ -6,6 +6,8 @@
 resource "aws_efs_file_system" "this_protected" {
   count = var.enable_efs && var.prevent_destroy_optional_resources ? 1 : 0
 
+  region = var.region
+
   encrypted = true
 
   tags = merge(
@@ -23,6 +25,8 @@ resource "aws_efs_file_system" "this_protected" {
 # EFS without prevent_destroy (for non-production/testing)
 resource "aws_efs_file_system" "this_unprotected" {
   count = var.enable_efs && !var.prevent_destroy_optional_resources ? 1 : 0
+
+  region = var.region
 
   encrypted = true
 
@@ -46,6 +50,8 @@ locals {
 
 resource "aws_security_group" "efs" {
   count = var.enable_efs ? 1 : 0
+
+  region = var.region
 
   name        = "${var.stack_name}-efs-sg"
   description = "Security group for RunsOn EFS mount targets"
@@ -74,6 +80,8 @@ resource "aws_security_group" "efs" {
 resource "aws_efs_mount_target" "az1" {
   count = var.enable_efs ? 1 : 0
 
+  region = var.region
+
   file_system_id  = local.efs_file_system_id
   subnet_id       = var.public_subnet_ids[0]
   security_groups = [aws_security_group.efs[0].id]
@@ -82,6 +90,8 @@ resource "aws_efs_mount_target" "az1" {
 resource "aws_efs_mount_target" "az2" {
   count = var.enable_efs && length(var.public_subnet_ids) > 1 ? 1 : 0
 
+  region = var.region
+
   file_system_id  = local.efs_file_system_id
   subnet_id       = var.public_subnet_ids[1]
   security_groups = [aws_security_group.efs[0].id]
@@ -89,6 +99,8 @@ resource "aws_efs_mount_target" "az2" {
 
 resource "aws_efs_mount_target" "az3" {
   count = var.enable_efs && length(var.public_subnet_ids) > 2 ? 1 : 0
+
+  region = var.region
 
   file_system_id  = local.efs_file_system_id
   subnet_id       = var.public_subnet_ids[2]

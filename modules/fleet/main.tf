@@ -1,5 +1,7 @@
 data "aws_caller_identity" "current" {}
-data "aws_region" "current" {}
+data "aws_region" "current" {
+  region = var.region
+}
 
 check "private_mode_requires_subnets" {
   assert {
@@ -267,6 +269,8 @@ resource "terraform_data" "validate_runner_sticky_specs" {
 module "network" {
   source = "../runner/network"
 
+  region = local.region
+
   stack_name         = var.stack_name
   vpc_id             = var.vpc_id
   public_subnet_ids  = var.public_subnet_ids
@@ -280,6 +284,8 @@ module "network" {
 
 module "extras" {
   source = "../runner/extras"
+
+  region = local.region
 
   stack_name                         = var.stack_name
   cache_expiration_days              = var.cache_expiration_days

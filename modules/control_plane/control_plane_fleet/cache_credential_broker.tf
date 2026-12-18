@@ -1,4 +1,5 @@
 resource "aws_cloudwatch_log_group" "cache_credential_broker_lambda" {
+  region            = var.region
   name              = "/aws/lambda/${var.stack_name}-cache-broker"
   retention_in_days = local.lambda_log_retention_days
 
@@ -110,6 +111,7 @@ resource "aws_iam_role_policy" "cache_credential_broker_read_jwks" {
 }
 
 resource "aws_lambda_function" "cache_credential_broker" {
+  region        = var.region
   function_name = "${var.stack_name}-cache-broker"
   role          = aws_iam_role.cache_credential_broker.arn
   runtime       = "nodejs24.x"

@@ -42,3 +42,9 @@ variable "tags" {
   description = "Tags applied to networking resources"
   type        = map(string)
 }
+
+variable "region" {
+  description = "AWS region where resources are deployed. Defaults to the provider's region."
+  type        = string
+  default     = null
+}

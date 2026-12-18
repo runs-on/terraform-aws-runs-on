@@ -2,6 +2,7 @@
 # EC2 Resource Groups for cost tracking and management
 
 resource "aws_resourcegroups_group" "ec2_instances" {
+  region      = var.region
   name        = "${var.stack_name}-ec2-instances"
   description = "Resource group for RunsOn EC2 instances in ${var.stack_name}"
 

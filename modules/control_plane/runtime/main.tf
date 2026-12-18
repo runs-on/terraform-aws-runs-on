@@ -319,10 +319,13 @@ locals {
 data "aws_kms_key" "ebs_encryption" {
   count = local.has_ebs_encryption_key ? 1 : 0
 
+  region = var.region
+
   key_id = trimspace(var.ebs_encryption_key_id)
 }
 
 resource "aws_cloudwatch_log_group" "this" {
+  region            = var.region
   name              = var.log_group_name
   retention_in_days = var.log_retention_days
 
@@ -335,7 +338,8 @@ resource "aws_cloudwatch_log_group" "this" {
 }
 
 resource "aws_ecs_cluster" "this" {
-  name = var.cluster_name
+  region = var.region
+  name   = var.cluster_name
 
   # Always declared: removing the setting leaves an existing cluster's value unchanged.
   setting {
@@ -352,6 +356,7 @@ resource "aws_ecs_cluster" "this" {
 }
 
 resource "aws_ecs_cluster_capacity_providers" "this" {
+  region       = var.region
   cluster_name = aws_ecs_cluster.this.name
 
   capacity_providers = [
@@ -451,6 +456,7 @@ resource "aws_iam_role_policy_attachment" "task_managed" {
 }
 
 resource "aws_ecs_task_definition" "this" {
+  region                   = var.region
   family                   = var.task_definition_family
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -490,6 +496,7 @@ resource "aws_ecs_task_definition" "this" {
 }
 
 resource "aws_ecs_service" "this" {
+  region           = var.region
   name             = var.service_name
   cluster          = aws_ecs_cluster.this.id
   task_definition  = aws_ecs_task_definition.this.arn

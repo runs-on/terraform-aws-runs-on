@@ -297,6 +297,8 @@ resource "time_sleep" "wait_for_nat" {
 module "network" {
   source = "../runner/network"
 
+  region = local.region
+
   stack_name         = var.stack_name
   vpc_id             = var.vpc_id
   public_subnet_ids  = var.public_subnet_ids
@@ -310,6 +312,8 @@ module "network" {
 
 module "extras" {
   source = "../runner/extras"
+
+  region = local.region
 
   stack_name                         = var.stack_name
   cache_expiration_days              = var.cache_expiration_days

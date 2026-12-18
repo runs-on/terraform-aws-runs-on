@@ -17,6 +17,7 @@ locals {
 }
 
 resource "aws_sns_topic" "alerts" {
+  region            = var.region
   name              = "${var.stack_name}-alerts"
   display_name      = "RunsOn Alerts"
   kms_master_key_id = var.kms_key_arn != "" ? var.kms_key_arn : null
@@ -31,6 +32,8 @@ resource "aws_sns_topic" "alerts" {
 
 resource "aws_sns_topic_policy" "alerts" {
   count = local.daily_budget_enabled ? 1 : 0
+
+  region = var.region
 
   arn = aws_sns_topic.alerts.arn
 
@@ -88,6 +91,7 @@ resource "aws_budgets_budget" "app_daily_budget" {
 }
 
 resource "aws_sns_topic_subscription" "email" {
+  region    = var.region
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "email"
   endpoint  = var.email
@@ -124,6 +128,8 @@ resource "aws_iam_role" "slack_webhook" {
 resource "aws_cloudwatch_log_group" "slack_webhook" {
   count = local.slack_webhook_enabled ? 1 : 0
 
+  region = var.region
+
   name              = "/runs-on/${var.stack_name}/lambda/slack-webhook"
   retention_in_days = var.log_retention_days
 
@@ -158,6 +164,8 @@ resource "aws_iam_role_policy" "slack_webhook_logs" {
 
 resource "aws_lambda_function" "slack_webhook" {
   count = local.slack_webhook_enabled ? 1 : 0
+
+  region = var.region
 
   function_name = "${var.stack_name}-slack-webhook"
   role          = aws_iam_role.slack_webhook[0].arn
@@ -196,6 +204,8 @@ resource "aws_lambda_function" "slack_webhook" {
 resource "aws_lambda_permission" "slack_webhook" {
   count = local.slack_webhook_enabled ? 1 : 0
 
+  region = var.region
+
   statement_id  = "AllowSNSInvoke"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.slack_webhook[0].function_name
@@ -205,6 +215,8 @@ resource "aws_lambda_permission" "slack_webhook" {
 
 resource "aws_sns_topic_subscription" "slack_webhook" {
   count = local.slack_webhook_enabled ? 1 : 0
+
+  region = var.region
 
   topic_arn = aws_sns_topic.alerts.arn
   protocol  = "lambda"

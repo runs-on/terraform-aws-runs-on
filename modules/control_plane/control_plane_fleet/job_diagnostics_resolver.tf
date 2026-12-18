@@ -1,4 +1,5 @@
 resource "aws_cloudwatch_log_group" "job_diagnostics_resolver" {
+  region            = var.region
   name              = "/runs-on/${var.stack_name}/lambda/job-diagnostics-resolver"
   retention_in_days = local.lambda_log_retention_days
   tags              = var.tags
@@ -62,6 +63,7 @@ resource "aws_iam_role_policy" "job_diagnostics_resolver" {
 }
 
 resource "aws_lambda_function" "job_diagnostics_resolver" {
+  region        = var.region
   function_name = "${var.stack_name}-job-diagnostics-resolver"
   role          = aws_iam_role.job_diagnostics_resolver.arn
   runtime       = "nodejs24.x"

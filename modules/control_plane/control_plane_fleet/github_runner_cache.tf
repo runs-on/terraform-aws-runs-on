@@ -5,6 +5,8 @@
 # Same function as Flex (control_plane_flex/github_runner_cache.tf).
 
 resource "aws_cloudwatch_log_group" "github_runner_cache_refresh_lambda" {
+  region = var.region
+
   name              = "/runs-on/${var.stack_name}/lambda/github-runner-cache-refresh"
   retention_in_days = local.lambda_log_retention_days
 
@@ -96,6 +98,8 @@ resource "aws_iam_role_policy" "github_runner_cache_refresh" {
 }
 
 resource "aws_lambda_function" "github_runner_cache_refresh" {
+  region = var.region
+
   function_name = "${var.stack_name}-github-runner-cache-refresh"
   role          = aws_iam_role.github_runner_cache_refresh.arn
   runtime       = "nodejs24.x"
@@ -130,6 +134,8 @@ resource "aws_lambda_function" "github_runner_cache_refresh" {
 }
 
 resource "aws_lambda_invocation" "github_runner_cache_refresh_seed" {
+  region = var.region
+
   function_name = aws_lambda_function.github_runner_cache_refresh.function_name
   input = jsonencode({
     input = {
@@ -190,6 +196,8 @@ resource "aws_iam_role_policy" "github_runner_cache_refresh_scheduler" {
 }
 
 resource "aws_scheduler_schedule" "github_runner_cache_refresh" {
+  region = var.region
+
   name                         = "${var.stack_name}-github-runner-cache-refresh"
   schedule_expression          = "cron(15 * * * ? *)"
   schedule_expression_timezone = "UTC"

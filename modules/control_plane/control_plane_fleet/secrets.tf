@@ -1,4 +1,5 @@
 resource "aws_cloudwatch_log_group" "config_materializer" {
+  region            = var.region
   name              = "/runs-on/${var.stack_name}/lambda/fleet-config-materializer"
   retention_in_days = local.lambda_log_retention_days
   tags              = var.tags
@@ -52,6 +53,7 @@ resource "aws_iam_role_policy" "config_materializer" {
 }
 
 resource "aws_lambda_function" "config_materializer" {
+  region        = var.region
   function_name = "${var.stack_name}-fleet-config-materializer"
   role          = aws_iam_role.config_materializer.arn
   runtime       = "python3.14"
@@ -80,6 +82,7 @@ resource "aws_lambda_function" "config_materializer" {
 }
 
 resource "aws_lambda_invocation" "config_materializer" {
+  region        = var.region
   function_name = aws_lambda_function.config_materializer.function_name
   # Publish after graph values such as same-apply subnet IDs are known, without
   # making Terraform own Secrets Manager staging labels for the Fleet config.

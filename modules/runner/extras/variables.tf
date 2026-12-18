@@ -84,3 +84,9 @@ variable "prevent_destroy_optional_resources" {
   description = "Prevent destruction of durable optional resources such as EFS. ECR contains ephemeral runner images and is force-deleted by default."
   type        = bool
 }
+
+variable "region" {
+  description = "AWS region where resources are deployed. Defaults to the provider's region."
+  type        = string
+  default     = null
+}
