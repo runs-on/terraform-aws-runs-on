@@ -1,0 +1,201 @@
+#!/bin/bash -ex
+mkdir -p /etc/runs-on /runs-on
+cat <<'EOF' > /etc/runs-on/sandboxd.env
+RUNS_ON_STACK="${Stack}"
+AWS_REGION="${Region}"
+RUNS_ON_BUCKET="${Bucket}"
+RUNS_ON_CACHE_BUCKET="${CacheBucket}"
+RUNS_ON_CACHE_BROKER="${CacheBroker}"
+RUNS_ON_ECR_CACHE="${EcrCacheUri}"
+RUNS_ON_EFS_ID="${EfsFileSystemId}"
+RUNS_ON_EFS_GITHUB_ACCESS_POINT="${EfsGitHubAccessPoint}"
+RUNS_ON_EFS_SANDBOX_ACCESS_POINT="${EfsSandboxAccessPoint}"
+RUNS_ON_EFS_AGENTS_ACCESS_POINT="${EfsAgentsAccessPoint}"
+RUNS_ON_ECR_PULL_THROUGH_PREFIXES="${PullThroughPrefixesList}"
+RUNS_ON_ECR_DOCKER_HUB_PREFIX="${DockerHubPrefix}"
+RUNS_ON_GITHUB_URL="${GitHubUrl}"
+RUNS_ON_LOG_LEVEL="${LogLevel}"
+RUNS_ON_EVENTS_QUEUE_URL="${AgentEventsQueue}"
+RUNS_ON_ROLE_ID="${RoleId}"
+RUNS_ON_ISOLATED_ROLE_ID="${IsolatedRoleId}"
+RUNS_ON_AGENT_ROLE_ID="${AgentRoleId}"
+RUNS_ON_UNASSIGNED_CEILING="${UnassignedCeiling}"
+RUNS_ON_BOOTSTRAP_TAG="${BootstrapTag}"
+RUNS_ON_BOOTSTRAP_SHA256_X64="${BootstrapSha256X64}"
+RUNS_ON_BOOTSTRAP_SHA256_ARM64="${BootstrapSha256Arm64}"
+EOF
+
+cat <<'EOF' > /usr/local/bin/runs-on-sandboxd.sh
+#!/bin/bash
+set -euo pipefail
+set -a
+. /etc/runs-on/sandboxd.env
+set +a
+
+# sandboxd powers off on its own; this covers a failed download.
+trap 'echo "THE END"; shutdown -h now' EXIT INT TERM
+
+# Read launch tags on every boot, including a stopped standby's next boot.
+# A failed metadata request must never turn a proxied launch into a direct one.
+imds() {
+  curl --noproxy '*' -fsS --connect-timeout 2 --max-time 5 --retry 4 --retry-connrefused "$@"
+}
+metadata=http://169.254.169.254/latest
+token=$(imds -X PUT -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' "$metadata/api/token")
+meta() {
+  imds -H "X-aws-ec2-metadata-token: $token" "$metadata/meta-data/$1"
+}
+tags() {
+  meta "tags/instance/$1"
+}
+keys=$(tags "")
+grep -qx runs-on-stack-name <<<"$keys"
+if grep -qx runs-on-proxy <<<"$keys"; then
+  proxy=$(tags runs-on-proxy)
+  [[ $proxy =~ ^https?://[][a-zA-Z0-9.:-]+:[0-9]+$ ]]
+  # IMDS, ECS metadata, the local cache server (pkg/sandbox/extras), loopback.
+  bypass=169.254.169.254,169.254.170.2,169.254.68.71,localhost,127.0.0.1,::1
+  bypass="$bypass,.s3.$AWS_REGION.amazonaws.com,s3.$AWS_REGION.amazonaws.com"
+  bypass="$bypass,.s3.dualstack.$AWS_REGION.amazonaws.com,s3.dualstack.$AWS_REGION.amazonaws.com"
+  # The VPC: EFS, interface endpoints, collectors and services of the network.
+  vpc=$(meta "network/interfaces/macs/$(meta mac)/vpc-ipv4-cidr-blocks" | paste -sd, -)
+  [[ $vpc =~ ^[0-9./,]+$ ]]
+  bypass="$bypass,$vpc"
+  if grep -qx runs-on-no-proxy <<<"$keys"; then
+    extra=$(tags runs-on-no-proxy)
+    [[ $extra =~ ^[a-zA-Z0-9.,:/-]+$ ]]
+    bypass="$bypass,$extra"
+  fi
+  export HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy" NO_PROXY="$bypass"
+  export http_proxy="$proxy" https_proxy="$proxy" no_proxy="$bypass"
+
+  # A resumed standby has these files already: restart services only when
+  # one changed.
+  changed=
+  put() {
+    if [ ! -e "$1" ] || [ "$(cat "$1")" != "$2" ]; then
+      printf '%s\n' "$2" > "$1"
+      changed=1
+    fi
+  }
+
+  # PAM and payloads read /etc/environment. Give services only these six keys.
+  envfile=/etc/runs-on/proxy.env
+  put "$envfile" "$(printf '%s\n' "HTTP_PROXY=$proxy" "HTTPS_PROXY=$proxy" "NO_PROXY=$bypass" \
+    "http_proxy=$proxy" "https_proxy=$proxy" "no_proxy=$bypass")"
+  chmod 644 "$envfile"
+  if [ ! -e /etc/environment ]; then install -m 644 /dev/null /etc/environment; fi
+  sed -i -E '/^[[:space:]]*(export[[:space:]]+)?(http|https|no)_proxy[[:space:]]*=/Id' /etc/environment
+  if [ -n "$(tail -c 1 /etc/environment)" ]; then echo >> /etc/environment; fi
+  cat "$envfile" >> /etc/environment
+
+  # apt reads no_proxy only from its environment, which sudo or a service
+  # may not pass, and never its CIDRs: it asks this script, as _apt, for
+  # each host instead.
+  if [ -d /etc/apt/apt.conf.d ]; then
+    {
+      printf '#!/bin/bash\nproxy=%q\nbypass=%q\n' "$proxy" "$bypass"
+      cat <<'APT'
+set -euf
+shopt -s nocasematch
+host=$(sed -E 's|^[a-z+]+://||; s|[/?#].*||; s|^.*@||' <<<"$1" | sed -E 's|^\[(.*)\].*|\1|; t; s|:[0-9]+$||')
+ip4() {
+  local IFS=.
+  set -- $1
+  echo $((($1 << 24) | ($2 << 16) | ($3 << 8) | $4))
+}
+for e in $(tr , ' ' <<<"$bypass"); do
+  if [[ $e =~ ^[0-9.]+/[0-9]+$ ]]; then
+    [[ $host =~ ^[0-9]+(\.[0-9]+){3}$ ]] || continue
+    mask=$(((0xffffffff << (32 - $(cut -d/ -f2 <<<"$e"))) & 0xffffffff))
+    if (((($(ip4 "$host") ^ $(ip4 "$(cut -d/ -f1 <<<"$e")")) & mask) == 0)); then echo DIRECT; exit; fi
+  elif [[ $e != */* ]]; then
+    e=$(sed 's/^\.//' <<<"$e")
+    if [[ $host == "$e" || $host == *."$e" ]]; then echo DIRECT; exit; fi
+  fi
+done
+echo "$proxy"
+APT
+    } > /etc/apt/runs-on-proxy
+    chmod 755 /etc/apt/runs-on-proxy
+    printf 'Acquire::%s::Proxy-Auto-Detect "%s";\n' http /etc/apt/runs-on-proxy https /etc/apt/runs-on-proxy \
+      > /etc/apt/apt.conf.d/99runs-on-proxy
+    chmod 644 /etc/apt/apt.conf.d/99runs-on-proxy # the job's apt runs as the runner too
+  fi
+
+  drop_in() {
+    dir=/etc/systemd/system/$1.service.d
+    mkdir -p "$dir"
+    put "$dir/10-runs-on-proxy.conf" "$(printf '[Service]\nEnvironmentFile=%s' "$envfile")"
+  }
+  drop_in docker
+  ssm=
+  for unit in snap.amazon-ssm-agent.amazon-ssm-agent amazon-ssm-agent; do
+    if systemctl cat "$unit.service" >/dev/null 2>&1; then
+      ssm=$unit
+      drop_in "$unit"
+      break
+    fi
+  done
+  if [ -n "$changed" ]; then
+    systemctl daemon-reload
+    # The host setup only restarts Docker when moving its stores.
+    if systemctl is-active --quiet docker.service; then systemctl restart docker.service; fi
+    # Nothing on the way to sandboxd waits for SSM, and an image may keep it
+    # off (disabled, masked): never a reason to stop the boot.
+    if [ -n "$ssm" ]; then systemctl try-restart --no-block "$ssm.service" || echo "$ssm.service: not restarted"; fi
+  fi
+fi
+unset token keys
+
+# The bootstrap runs as root on every sandbox: pinned by hash.
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64) SHA="$RUNS_ON_BOOTSTRAP_SHA256_X64" ;;
+  *) SHA="$RUNS_ON_BOOTSTRAP_SHA256_ARM64" ;;
+esac
+BOOTSTRAP_BIN="/usr/local/bin/runs-on-bootstrap-$RUNS_ON_BOOTSTRAP_TAG"
+if [ ! -f "$BOOTSTRAP_BIN" ]; then
+  curl -fsSL --connect-timeout 3 --max-time 15 --retry 5 \
+    "https://github.com/runs-on/bootstrap/releases/download/$RUNS_ON_BOOTSTRAP_TAG/bootstrap-$RUNS_ON_BOOTSTRAP_TAG-linux-$ARCH" \
+    -o "$BOOTSTRAP_BIN.tmp"
+  echo "$SHA  $BOOTSTRAP_BIN.tmp" | sha256sum -c --quiet
+  mv "$BOOTSTRAP_BIN.tmp" "$BOOTSTRAP_BIN"
+fi
+chmod a+x "$BOOTSTRAP_BIN"
+"$BOOTSTRAP_BIN" --exec "s3://$RUNS_ON_BUCKET/bin/sandboxd-linux-$(uname -m)"
+EOF
+chmod a+x /usr/local/bin/runs-on-sandboxd.sh
+
+# Docker's unit lowers dockerd's OOM score and `docker build` steps
+# inherit it; at 0 they rank with the runner instead of outliving it.
+mkdir -p /etc/systemd/system/docker.service.d
+cat <<'EOF' > /etc/systemd/system/docker.service.d/10-runs-on-oom-score.conf
+[Service]
+OOMScoreAdjust=0
+EOF
+
+cat <<'EOF' > /etc/systemd/system/runs-on-sandboxd.service
+[Unit]
+Description=RunsOn sandboxd
+# After Docker: the host setup stops it to move its data dir.
+After=network-online.target local-fs.target docker.service containerd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Payload output stays on the instance: never the serial
+# console, which anyone with ec2:GetConsoleOutput can read.
+ExecStart=/bin/bash -c 'umask 077; /usr/local/bin/runs-on-sandboxd.sh 2>&1 | tee -a /runs-on/output.log'
+StandardOutput=journal
+StandardError=journal
+Restart=no
+# Payloads run in this unit: a payload process killed for memory
+# must not stop the unit (the default OOMPolicy=stop) and sandboxd.
+OOMPolicy=continue
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl --no-block enable --now runs-on-sandboxd.service

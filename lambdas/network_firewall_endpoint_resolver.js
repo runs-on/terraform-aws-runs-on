@@ -14,9 +14,9 @@ function createDefaultAws() {
   }
 
   return {
-    async describeFirewall(params) {
+    async describeFirewall(params, abortSignal) {
       init();
-      return client.send(new DescribeFirewallCommand(params));
+      return client.send(new DescribeFirewallCommand(params), { abortSignal });
     },
   };
 }
@@ -112,12 +112,41 @@ function resolvedEndpointData(firewallStatus, subnetIds) {
   };
 }
 
+// Reserve time for the CloudFormation response, including when the SDK
+// is still retrying DescribeFirewall.
+const responseReserveMs = 15000;
+
+async function describeBeforeDeadline(aws, firewallArn, remaining) {
+  const ms = remaining() - responseReserveMs;
+  const params = { FirewallArn: firewallArn };
+  if (!Number.isFinite(ms)) return aws.describeFirewall(params);
+  const timeout = new Error('Network Firewall endpoint resolution timed out');
+  if (ms <= 0) throw timeout;
+
+  const controller = new AbortController();
+  let timer;
+  try {
+    return await Promise.race([
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(timeout);
+          controller.abort();
+        }, ms);
+      }),
+      aws.describeFirewall(params, controller.signal),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function resolveEndpointIds(event, options = {}) {
   const aws = options.aws || createDefaultAws();
   const config = configFromEvent(event);
   const maxAttempts = options.maxAttempts || 60;
   const pollDelayMs = options.pollDelayMs || 5000;
   const sleepImpl = options.sleepImpl || sleep;
+  const remaining = () => options.context?.getRemainingTimeInMillis() ?? Infinity;
 
   if (!config.firewallArn) {
     throw new Error('FirewallArn is required');
@@ -128,9 +157,7 @@ async function resolveEndpointIds(event, options = {}) {
 
   let lastPending = [];
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const response = await aws.describeFirewall({
-      FirewallArn: config.firewallArn,
-    });
+    const response = await describeBeforeDeadline(aws, config.firewallArn, remaining);
 
     const result = resolvedEndpointData(response?.FirewallStatus, config.subnetIds);
     if (result.pending.length === 0) {
@@ -150,6 +177,7 @@ async function resolveEndpointIds(event, options = {}) {
     });
 
     if (attempt < maxAttempts) {
+      if (remaining() <= responseReserveMs + pollDelayMs) break;
       await sleepImpl(pollDelayMs);
     }
   }
@@ -176,6 +204,7 @@ async function sendCloudFormationResponse(event, status, data, reason, fetchImpl
 
   await fetchImpl(responseUrl, {
     method: 'PUT',
+    signal: AbortSignal.timeout(10000),
     headers: {
       'content-type': '',
       'content-length': String(Buffer.byteLength(body)),
@@ -210,7 +239,7 @@ module.exports = {
   configFromEvent,
   createHandler,
   endpointMappings,
-  handler: (event) => createHandler(event),
+  handler: (event, context) => createHandler(event, { context }),
   resolvedEndpointData,
   resolveEndpointIds,
 };

@@ -161,10 +161,10 @@ run "ecr_only_skips_efs" {
       jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].selection.tagStatus == "any" &&
       jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].selection.countType == "sinceImagePushed" &&
       jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].selection.countUnit == "days" &&
-      jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].selection.countNumber == var.cache_expiration_days &&
+      jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].selection.countNumber == 10 &&
       jsondecode(aws_ecr_lifecycle_policy.ephemeral[0].policy).rules[0].action.type == "expire"
     )
-    error_message = "ECR lifecycle policy should expire all images cache_expiration_days after they are pushed."
+    error_message = "ECR lifecycle policy should expire all images 10 days after they are pushed."
   }
 
   assert {

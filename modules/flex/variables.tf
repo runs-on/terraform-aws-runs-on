@@ -58,7 +58,7 @@ variable "github_enterprise_url" {
 }
 
 variable "license_key" {
-  description = "RunsOn license key obtained from runs-on.com, or the ARN of an SSM parameter that holds it (arn:PARTITION:ssm:REGION:ACCOUNT:parameter/STACK_NAME/license-key, String or SecureString), which keeps the key out of the Terraform state. See docs/github-app-config.md."
+  description = "RunsOn license key obtained from runs-on.com"
   type        = string
   sensitive   = true
 }
@@ -101,29 +101,15 @@ variable "private_mode" {
 }
 
 variable "private_mode_delay" {
-  description = "Delay before starting the worker service when it runs in private subnets (private_mode is not 'false', or control_plane_subnet_ids is set), to allow NAT gateways to become ready. Set to \"60s\" or higher for fresh NAT gateway deployments."
+  description = "Delay before starting the worker service in private mode, to allow NAT gateways to become ready. Set to \"60s\" or higher for fresh NAT gateway deployments."
   type        = string
   default     = "0s"
 }
 
-variable "control_plane_subnet_ids" {
-  description = "Subnet IDs for the control plane (the ECS Fargate worker service). When set, the service runs in these subnets without a public IP, whatever private_mode is; they need outbound internet access, for example through a NAT gateway. When empty, the service follows private_mode: public subnets with a public IP for 'false', private_subnet_ids otherwise."
-  type        = list(string)
-  default     = []
-  nullable    = false
-}
-
 variable "security_group_ids" {
-  description = "Security group IDs for runner instances and, unless control_plane_security_group_ids is set, the worker service. If empty list provided, security groups will be created automatically."
+  description = "Security group IDs for runner instances and the worker service. If empty list provided, security groups will be created automatically."
   type        = list(string)
   default     = []
-}
-
-variable "control_plane_security_group_ids" {
-  description = "Security group IDs for the control plane (the ECS Fargate worker service). When set, the service uses these groups instead of security_group_ids, so that a rule admitting the runner groups does not admit the control plane; they must belong to vpc_id and allow outbound access to the GitHub and AWS APIs, and need no inbound rule. When empty, the service shares security_group_ids with the runners."
-  type        = list(string)
-  default     = []
-  nullable    = false
 }
 
 variable "ssh_allowed" {
@@ -155,7 +141,7 @@ variable "ssh_cidr_range" {
 ###########################
 
 variable "cache_expiration_days" {
-  description = "Number of days to retain cache artifacts in S3, and images in the ephemeral registry (enable_ecr), before expiration"
+  description = "Number of days to retain cache artifacts in S3 before expiration"
   type        = number
   default     = 10
 
@@ -247,14 +233,14 @@ variable "messaging_kms_key_arn" {
 variable "app_image" {
   description = "Container image for the RunsOn worker service. Published module releases inject a pinned public default during mirror publication."
   type        = string
-  default     = "public.ecr.aws/c5h5o9k1/runs-on/runs-on:v3.8.1@sha256:238745e0f25ee0c18e68a95673118bac44ec4090700e51fffc78f73bccb1fd8d"
+  default     = ""
   nullable    = false
 }
 
 variable "app_tag" {
   description = "Application version tag for RunsOn service. Published module releases inject the released default during mirror publication."
   type        = string
-  default     = "v3.8.1"
+  default     = ""
   nullable    = false
 }
 
@@ -265,7 +251,7 @@ variable "bootstrap_tag" {
 }
 
 variable "maintenance_mode" {
-  description = "Enable maintenance mode: scales the worker service to zero, so jobs are not picked up"
+  description = "Enable maintenance mode (disables queue processing and leader election)"
   type        = bool
   default     = false
 }
@@ -401,36 +387,6 @@ variable "runner_config_auto_extends_from" {
   default     = ".github-private"
 }
 
-variable "repo_config_default_branch_only" {
-  description = "When true, read .github/runs-on.yml only from the repository default branch on private repositories too, instead of the commit SHA that queued the job."
-  type        = bool
-  default     = false
-  nullable    = false
-}
-
-variable "ami_label_allowed" {
-  description = "Whether workflow jobs may select an EC2 AMI directly using the ami= job label. Off by default: an image= name or an images: entry in .github/runs-on.yml can still pick a custom AMI."
-  type        = bool
-  default     = false
-  nullable    = false
-}
-
-variable "ami_label_owners" {
-  description = "AWS account IDs allowed to own AMIs selected by the ami= job label. Accepts \"self\" for the stack's own AWS account, 12-digit AWS account IDs, \"*\" to allow any owner, or [] for the default [\"self\", \"135269210855\"] (your account plus official RunsOn AMIs)."
-  type        = list(string)
-  default     = ["self", "135269210855"]
-  nullable    = false
-
-  validation {
-    condition = (
-      try(length(var.ami_label_owners) == 0, false) ||
-      try(length(var.ami_label_owners) == 1 && trimspace(var.ami_label_owners[0]) == "*", false) ||
-      try(alltrue([for owner in var.ami_label_owners : lower(trimspace(owner)) == "self" || can(regex("^[0-9]{12}$", trimspace(owner)))]), false)
-    )
-    error_message = "ami_label_owners must be empty, [\"*\"], or a list of \"self\" and 12-digit AWS account IDs."
-  }
-}
-
 variable "runner_custom_tags" {
   description = "Custom tags to apply to runner instances (comma-separated list)"
   type        = list(string)
@@ -454,7 +410,7 @@ variable "enable_cost_reports" {
 }
 
 variable "spot_circuit_breaker" {
-  description = "Spot instance circuit breaker, counted per instance family (e.g., '2/15/30' = 2 interruptions of one family in 15min stop spot launches of that family for 30min; jobs whose families are all paused launch on-demand, unless their runner is spot=only). 'false' disables it"
+  description = "Spot instance circuit breaker, counted per instance family (e.g., '2/15/30' = 2 interruptions of one family in 15min stop spot launches of that family for 30min; jobs whose families are all paused launch on-demand). 'false' disables it"
   type        = string
   default     = "2/15/30"
 }
@@ -681,13 +637,13 @@ variable "public_ingress_web_acl_arn" {
 }
 
 variable "enable_cache_isolation" {
-  description = "Scope each job's Magic Cache and git cache access to its own repository and branch, following GitHub's cache rules. When false, job code of any repository on the stack can read and overwrite every other repository's cache entries. Turning it on starts each repository and branch with an empty cache once. Direct S3 cache clients, such as runs-on/cache, keep stack-shared access either way."
+  description = "Enable brokered, per-repository/per-branch credentials for Magic Cache data under scoped-cache/*. Direct S3 cache integrations keep instance-profile access to the stack-shared cache/* namespace and are not repository-isolated. Opt-in"
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "enable_stickydisk_isolation" {
-  description = "Remove the EBS volume and snapshot permissions from the runner role, so that only the control plane handles sticky disks. Sticky disks (sticky= label) keep working and keep their snapshots, but the legacy runs-on/snapshot@v1 action stops working. When false, job code can read, write and delete the stack's sticky-disk volumes and snapshots, including other repositories'."
+  description = "Remove the legacy EBS volume/snapshot permissions from the runner instance role, so all sticky-disk EBS operations happen exclusively on the control plane. Breaks the legacy v1 runs-on/snapshot action. Opt-in"
   type        = bool
-  default     = true
+  default     = false
 }

@@ -9,7 +9,7 @@ variable "stack_name" {
 }
 
 variable "cache_expiration_days" {
-  description = "Number of days to retain cache artifacts in S3, and images in the ephemeral registry, before expiration"
+  description = "Number of days to retain cache artifacts before expiration"
   type        = number
 
   validation {
