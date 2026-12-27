@@ -80,8 +80,9 @@ function parseJSON(value, label) {
   if (!raw) return {};
   try {
     return JSON.parse(raw);
-  } catch (error) {
-    throw new Error(`failed to parse ${label}: ${error.message}`);
+  } catch {
+    // JSON parser messages quote input text, and the config secret holds credentials.
+    throw new Error(`failed to parse ${label}`);
   }
 }
 
